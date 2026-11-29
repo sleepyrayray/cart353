@@ -1,11 +1,12 @@
 const INTRO_MESSAGES = {
-  welcome: "Welcome! You're here to observe and watch planets grow from dust, then see which worlds survive. Press Play to start!",
+  welcome: "Welcome! You're here to observe and watch planets grow from dust. Press Play to start!",
   start: "Dust is circling the Sun. Let’s see what happens.",
   firstPlanets: "Look, planets are popping up all around the Sun. See them picking up dust?",
   planetColours: "Look at all those colours. Hard to believe those planets started out as dust.",
   dustClearing: "The leftover dust is starting to drift away.",
   comets: "Here come the icy-blue comets. Let’s see what they bump into.",
   meteoroids: "The meteoroids are here! They can destroy a planet's protection until there's nothing left to save it.",
+  lastPlanet: "Only one planet left. That’s one tough survivor!",
 };
 
 const LIVE_REPORTS = {
@@ -67,14 +68,22 @@ class SystemReporter {
     this.show("start", INTRO_MESSAGES.start);
   }
 
+  finish() {
+    this.intros = [];
+    this.reports = [];
+    this.show("finished", "All the planets are gone. Press Reset to start a new run!");
+  }
+
   hasSeenIntro(key) {
     return this.seenIntros.has(key);
   }
 
-  intro(key) {
+  intro(key, { priority = false } = {}) {
     if (this.hasSeenIntro(key)) return;
     this.seenIntros.add(key);
-    this.intros.push({ key, text: INTRO_MESSAGES[key] });
+    const message = { key, text: INTRO_MESSAGES[key] };
+    if (priority) this.intros.unshift(message);
+    else this.intros.push(message);
   }
 
   canReport(key) {

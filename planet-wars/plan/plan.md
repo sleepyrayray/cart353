@@ -32,7 +32,9 @@ A merger shouldn't delete the resulting planet just because it gets bigger. If b
 
 Then just watch what happens. Planets might change orbits, crash, merge, or get sent away. Not every encounter needs to cause a disaster. The point is to see how the system reacts. No black holes or anything too complicated for now.
 
-The message screen opens with a welcome and waits for Play. Report the first few planets once three colourful ones are visible, call out their colours at 0:50, and hold the leftover-dust line for around 1:30. Wait for at least two comets or meteoroids before announcing each group.
+Call out the last planet standing once per run. Comets don’t count. Once the last planet fades out, freeze the timer and scene, disable Play, and leave a message asking for Reset.
+
+Keep the welcome focused on watching planets grow from dust, then ask for Play. Report the first few planets once three colourful ones are visible, call out their colours at 0:50, and hold the leftover-dust line for around 1:30. Wait for at least two comets or meteoroids before announcing each group.
 
 Keep the live reports tied to what happens. During formation, report a merger and the new moon together if the survivor gains one. Later, call out planets trading shots, a hit that knocks out a planet's laser tech, or a shot that takes out a resident planet. Leave out the swallowed-comet report because it happens so often. A planet that just loses protection isn't a takedown. The same live report can repeat after 30 seconds if the event happens again.
 

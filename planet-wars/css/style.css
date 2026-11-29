@@ -80,9 +80,14 @@ canvas {
   height: 22px;
 }
 
-.playback button:hover {
+.playback button:hover:not(:disabled) {
   border-color: #58d1ef;
   color: #ecfbff;
+}
+
+.playback button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 #play-pause[data-playing="true"] .icon-play,

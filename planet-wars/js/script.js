@@ -107,6 +107,7 @@ let planetFades = [];
 let diskAgeSeconds = 0;
 let dustRevealTime = 0;
 let isPlaying = false;
+let isFinished = false;
 let timeAccumulator = 0;
 let lastFrameTime = 0;
 
@@ -139,6 +140,7 @@ function updatePlaybackControls() {
   const label = isPlaying ? "Pause" : "Play";
   playback.dataset.playing = String(isPlaying);
   playback.setAttribute("aria-label", label);
+  playback.disabled = isFinished;
 }
 
 function togglePlayback() {
@@ -147,7 +149,7 @@ function togglePlayback() {
 }
 
 function playOrbit() {
-  if (isPlaying) return;
+  if (isPlaying || isFinished) return;
   isPlaying = true;
   lastFrameTime = performance.now();
   systemReporter.start();
@@ -164,6 +166,7 @@ function pauseOrbit() {
 
 function resetOrbit() {
   isPlaying = false;
+  isFinished = false;
   noLoop();
   comets = [];
   cometTrail = [];
@@ -335,7 +338,7 @@ function retireOffscreenVisitor(body, position, radius, view) {
   if (outside && (body.hasEnteredScreen || movingAwayFromScreen)) body.active = false;
 }
 
-function updateVisitors(view) {
+function updateVisitors(view, { allowArrivals }) {
   for (const body of comets) {
     retireOffscreenVisitor(body, getSeedDisplayPosition(body), getSeedRadius(body, view.radius), view);
   }
@@ -348,7 +351,7 @@ function updateVisitors(view) {
     cometTrail = cometTrail.filter(point => diskAgeSeconds - point.time < COMET_TRAIL_SECONDS);
   }
   meteoroids = meteoroids.filter(meteoroid => meteoroid.active || meteoroid.trail.length > 0);
-  if (!isPlaying || diskAgeSeconds < DISK_CLEARING_END_SECONDS || dustParticles.length > 0) return;
+  if (!allowArrivals || !isPlaying || diskAgeSeconds < DISK_CLEARING_END_SECONDS || dustParticles.length > 0) return;
 
   if (!systemReporter.hasSeenIntro("comets") && comets.filter(body => body.visibleOnScreen).length >= 2) {
     systemReporter.intro("comets");
@@ -1264,6 +1267,16 @@ function reportFormationMessages(view) {
   if (clearing && visible.length >= 2) systemReporter.intro("dustClearing");
 }
 
+function finishOrbit() {
+  // Let the last planet fade out before freezing the scene and timer.
+  if (planetFades.some(planet => diskAgeSeconds - planet.startedAt < PLANET_FADE_SECONDS)) return;
+  isFinished = true;
+  isPlaying = false;
+  noLoop();
+  updatePlaybackControls();
+  systemReporter.finish();
+}
+
 function draw() {
   if (isPlaying) {
     const now = performance.now();
@@ -1274,8 +1287,12 @@ function draw() {
     lastFrameTime = now;
   }
   const view = getSpaceView();
-  updateVisitors(view);
-  if (isPlaying) {
+  const remaining = isPlaying ? seeds.filter(seed => seed.active && !seed.isComet).length : null;
+  if (!isFinished) updateVisitors(view, { allowArrivals: remaining !== 0 });
+  if (remaining === 0) {
+    finishOrbit();
+  } else if (isPlaying) {
+    if (remaining === 1) systemReporter.intro("lastPlanet", { priority: true });
     reportFormationMessages(view);
     if (diskAgeSeconds >= PLANET_COLOUR_REPORT_SECONDS && dustParticles.length > 0) {
       systemReporter.intro("planetColours");
