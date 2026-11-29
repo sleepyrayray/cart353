@@ -4,8 +4,8 @@ const INTRO_MESSAGES = {
   firstPlanets: "Look, planets are popping up all around the Sun. See them picking up dust?",
   planetColours: "Look at all those colours. Hard to believe those planets started out as dust.",
   dustClearing: "The leftover dust is starting to drift away.",
-  rogues: "Here come the rogue planets. Let’s see what they bump into.",
-  comets: "The comets are here! They can destroy a planet's protection until there's nothing left to save it.",
+  comets: "Here come the icy-blue comets. Let’s see what they bump into.",
+  meteoroids: "The meteoroids are here! They can destroy a planet's protection until there's nothing left to save it.",
 };
 
 const LIVE_REPORTS = {
@@ -17,23 +17,23 @@ const LIVE_REPORTS = {
   life: "Life has begun on that planet. See it glowing?",
   lasers: "That planet’s got new tech. It can shoot at nearby threats now.",
   laserTechDamaged: "That planet’s tech took a hit. It needs repairs before it can fire again.",
-  cometMerger: "Those comets just merged into one bigger, faster comet.",
-  cometDamage: "That comet took out a layer of protection.",
-  cometDestroyedPlanet: "That comet hit a planet and took it out.",
-  interceptedComet: "That planet shot a comet before getting hit. Way to go!",
+  meteoroidMerger: "Those meteoroids just merged into one bigger, faster meteoroid.",
+  meteoroidDamage: "That meteoroid took out a layer of protection.",
+  meteoroidDestroyedPlanet: "That meteoroid hit a planet and took it out.",
+  interceptedMeteoroid: "That planet shot a meteoroid before getting hit. Way to go!",
   planetShotDown: "One planet just took out another with a shot.",
   planetLaserExchange: "Those two planets are firing at each other. Who do you think will win?",
 };
 
 const SYSTEM_TIPS = [
   "Planets get bigger by picking up dust. Once the dust is gone, that’s their base size.",
-  "Rogues are the dark grey planets. They’re just passing through unless something gets in their way.",
+  "Those icy-blue trails belong to comets. If one hits a planet, the planet absorbs it.",
   "Moons come first. Once a planet has three, its next merger can give it rings.",
   "When two planets bump into each other, the one with more protection wins. If neither has any, the bigger one wins.",
   "After a planet gets its size boost, it has to survive 30 seconds before it starts to glow.",
   "Keep that glow going for another 30 seconds and the planet can start firing.",
-  "Big comets can take out two layers of protection in one hit.",
-  "Planets don’t aim at rogues, but a stray shot can still hit one.",
+  "Big meteoroids can take out two layers of protection in one hit.",
+  "Planets don’t aim at comets, but a stray shot can still hit one.",
 ];
 
 const MESSAGE_CHARACTER_MS = 30;
@@ -115,7 +115,7 @@ class SystemReporter {
   update(elapsed) {
     this.elapsed = elapsed;
     if (!this.active || elapsed < this.active.readUntil) return;
-    if (this.active.key === "comets") this.tipsEnabled = true;
+    if (this.active.key === "meteoroids") this.tipsEnabled = true;
     // Leave the finished line up until there is something new to say.
     const intro = this.intros.shift();
     if (intro) {

@@ -14,7 +14,7 @@ const EARTH_MASSES_PER_MATERIAL_UNIT = 0.01;
 const PLANET_GRAVITY_SOFTENING = 0.01;
 const PLANET_GRAVITY_SUBSTEPS = 4;
 // Stylized one-way pull so flybys are visible at the simulation's display scale.
-const COMET_FLYBY_GRAVITY_BOOST = 300;
+const METEOROID_FLYBY_GRAVITY_BOOST = 300;
 
 function getSeedMass(seed) {
   // Use actual acquired material, never the eased visual size or colour milestone.
@@ -55,7 +55,7 @@ function crossesStellarSurface(startX, startY, position, surfaceRadius) {
   return Math.hypot(startX + closest * dx, startY + closest * dy) <= surfaceRadius;
 }
 
-function getCometAcceleration(position, starMass, planets, positionKey) {
+function getMeteoroidAcceleration(position, starMass, planets, positionKey) {
   const acceleration = getGravityAcceleration(position, starMass);
   for (const planet of planets) {
     const center = planet[positionKey];
@@ -63,7 +63,7 @@ function getCometAcceleration(position, starMass, planets, positionKey) {
     const dy = center.y - position.y;
     const softening = Math.max(PLANET_GRAVITY_SOFTENING, planet.radius);
     const distanceSquared = dx * dx + dy * dy + softening ** 2;
-    const strength = GRAVITY * planet.mass * COMET_FLYBY_GRAVITY_BOOST / distanceSquared ** 1.5;
+    const strength = GRAVITY * planet.mass * METEOROID_FLYBY_GRAVITY_BOOST / distanceSquared ** 1.5;
     acceleration.x += dx * strength;
     acceleration.y += dy * strength;
   }
@@ -83,12 +83,12 @@ function getCircleContactFraction(startX, startY, endX, endY, radius) {
   return fraction <= 1 ? fraction : Infinity;
 }
 
-function stepComet(comet, starMass, timeStep, starRadius, coreRadius, planets) {
-  const start = comet.position;
-  const before = getCometAcceleration(start, starMass, planets, "start");
+function stepMeteoroid(meteoroid, starMass, timeStep, starRadius, coreRadius, planets) {
+  const start = meteoroid.position;
+  const before = getMeteoroidAcceleration(start, starMass, planets, "start");
   const end = {
-    x: start.x + (comet.velocity.x + before.x * timeStep / 2) * timeStep,
-    y: start.y + (comet.velocity.y + before.y * timeStep / 2) * timeStep,
+    x: start.x + (meteoroid.velocity.x + before.x * timeStep / 2) * timeStep,
+    y: start.y + (meteoroid.velocity.y + before.y * timeStep / 2) * timeStep,
   };
   // Check the entire step, including the planet's motion, for the first impact.
   let fraction = getCircleContactFraction(start.x, start.y, end.x, end.y, starRadius + coreRadius);
@@ -102,16 +102,16 @@ function stepComet(comet, starMass, timeStep, starRadius, coreRadius, planets) {
     }
   }
   if (fraction <= 1) {
-    comet.position = {
+    meteoroid.position = {
       x: start.x + (end.x - start.x) * fraction,
       y: start.y + (end.y - start.y) * fraction,
     };
     return { planet: hitPlanet };
   }
-  const after = getCometAcceleration(end, starMass, planets, "end");
-  comet.velocity.x += (before.x + after.x) * timeStep / 2;
-  comet.velocity.y += (before.y + after.y) * timeStep / 2;
-  comet.position = end;
+  const after = getMeteoroidAcceleration(end, starMass, planets, "end");
+  meteoroid.velocity.x += (before.x + after.x) * timeStep / 2;
+  meteoroid.velocity.y += (before.y + after.y) * timeStep / 2;
+  meteoroid.position = end;
   return null;
 }
 
@@ -169,7 +169,7 @@ function stepSeeds(bodies, starMass, timeStep, surfaceRadius, resolveContacts, a
       if (!body.active) continue;
       const startX = body.position.x;
       const startY = body.position.y;
-      // Rogues take shorter motion steps so they move more slowly even near the star.
+      // Comets take shorter motion steps so they move more slowly even near the star.
       const bodyStep = substep * (body.motionRate ?? 1);
       body.position.x += body.velocity.x * bodyStep + 0.5 * before[i].x * bodyStep ** 2;
       body.position.y += body.velocity.y * bodyStep + 0.5 * before[i].y * bodyStep ** 2;

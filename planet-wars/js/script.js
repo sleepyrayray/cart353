@@ -36,22 +36,24 @@ const SEED_COLOUR_THRESHOLD = 3;
 const SEED_EMERGENCE_MATERIAL = 7;
 const MIN_SEEDS = 15;
 const MAX_SEEDS = 20;
-const MAX_ROGUE_PLANETS = 40;
-const MAX_COMETS = 5;
+const MAX_COMETS = 40;
+const MAX_METEOROIDS = 5;
 const VISITOR_ARRIVAL_INTERVAL = [0.75, 1.5];
-const COMET_ARRIVAL_DELAY_SECONDS = 30;
+const METEOROID_ARRIVAL_DELAY_SECONDS = 30;
 const VISITOR_EDGE_OFFSET = 2;
-const ROGUE_STAR_SIZE_RATIO = 0.20;
-const ROGUE_COLOUR = [58, 58, 58];
-const ROGUE_MOTION_RATE = 0.9;
-const ROGUE_CLOSEST_APPROACH_RANGE = [0.2, 0.7];
-const COMET_CORE_RADIUS = 3;
-const COMET_EXCESS_SPEED_RANGE = [0.55, 1.05];
-const COMET_MOTION_RATE = 1.2;
-const MERGED_COMET_STRENGTH = 2;
-const MERGED_COMET_SPEED_MULTIPLIER = 2;
+const VISITOR_CORE_RADIUS = 3;
+const COMET_COLOUR = [152, 216, 255];
+const COMET_OPACITY = 0.5;
 const COMET_TRAIL_SECONDS = 0.8;
-const COMET_COLOUR = "255, 73, 85";
+const COMET_TRAIL_SAMPLE_SECONDS = 1 / 30;
+const COMET_MOTION_RATE = 0.9;
+const COMET_CLOSEST_APPROACH_RANGE = [0.2, 0.7];
+const METEOROID_EXCESS_SPEED_RANGE = [0.55, 1.05];
+const METEOROID_MOTION_RATE = 1.2;
+const MERGED_METEOROID_STRENGTH = 2;
+const MERGED_METEOROID_SPEED_MULTIPLIER = 2;
+const METEOROID_TRAIL_SECONDS = 0.8;
+const METEOROID_COLOUR = "255, 73, 85";
 const MAX_MOONS = 3;
 const OUTER_RING_RADIUS_SCALE = 2.05;
 const SEED_INNER_ORBIT_FACTOR = 1.15;
@@ -93,11 +95,13 @@ const LAST_DUST_DEPARTURE_START_SECONDS = 100;
 
 let dustParticles = [];
 let seeds = [];
-let roguePlanets = [];
 let comets = [];
+let cometTrail = [];
+let nextCometTrailAt = 0;
+let meteoroids = [];
 let laserShots = [];
-let nextRogueAt = 0;
-let nextCometAt = null;
+let nextCometAt = 0;
+let nextMeteoroidAt = null;
 let mergerAnimations = [];
 let planetFades = [];
 let diskAgeSeconds = 0;
@@ -126,7 +130,7 @@ function setup() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && isPlaying) pauseOrbit();
   });
-  describe(`A Sun-like star born from a dust-rich cloud. Its mass is the same as the Sun's. Each run starts with the maximum dust setting for the current screen size. Each reset creates between ${MIN_SEEDS} and ${MAX_SEEDS} seeds with orbit sizes spread across a wide band and slightly oval, differently oriented paths. Some paths can cross, but collisions are not forced. Press Play to reveal the finite dust supply and seeds, which initially look like the other particles. Each seed gently attracts nearby dust and grows by collecting dust that touches it. The size it reaches when the dust clears becomes its base size. Their pull on dust strengthens with growth but is capped. Seeds gravitationally affect each other's orbits using masses based on collected material, while the star stays fixed. Seeds merge when their visible edges touch and combine mass. Between residents, the planet with more protection survives, counting moons, rings, the size boost, the life glow, and laser defense. If both have equal protection, either can survive. Size decides only when neither has protection. From thirty seconds, leftover dust gradually drifts outward and off the screen at staggered times. All dust is gone by two minutes. After the dust clears, rogue planets arrive automatically from the edges. Comets start arriving thirty seconds after the first rogue enters the screen. Up to ${MAX_ROGUE_PLANETS} rogue planets and ${MAX_COMETS} comets can be active at once. Rogue planets are dark grey, ${Math.round(ROGUE_STAR_SIZE_RATIO * 100)}% of the star's width, and move more slowly as they pass through the inner system. When a rogue and a resident touch, the resident absorbs the rogue and keeps its orbit at contact. Two rogues merge into one rogue on contact. Mergers let a resident planet gain or restore three moons, rings, and a size boost, one layer at a time. After thirty seconds of active playback with the size boost, the planet gains a pulsing glow in its own colour to show that life has begun. Losing the glow restarts the wait if the size boost is still there. Two regular comets merge into one comet twice the normal width and twice their average speed at contact. If a big comet hits another comet, one big comet continues unchanged and the other disappears. A regular comet takes one life and a merged comet takes up to two. After thirty more seconds with the glow, a planet can fire shots in its own colour at nearby comets and resident planets. A shot destroys a comet or a rogue in its path, removes one layer from a protected planet, or destroys one with no protection. Comet impacts remove laser defense first, then the glow, the size boost, the rings, the moons, and finally the planet. Destroyed planets fade out. Contact with the star removes the comet. Reset starts fresh. Visible sizes, dust attraction, clearing motion, and time are exaggerated.`);
+  describe(`A Sun-like star born from a dust-rich cloud. Its mass is the same as the Sun's. Each run starts with the maximum dust setting for the current screen size. Each reset creates between ${MIN_SEEDS} and ${MAX_SEEDS} seeds with orbit sizes spread across a wide band and slightly oval, differently oriented paths. Some paths can cross, but collisions are not forced. Press Play to reveal the finite dust supply and seeds, which initially look like the other particles. Each seed gently attracts nearby dust and grows by collecting dust that touches it. The size it reaches when the dust clears becomes its base size. Their pull on dust strengthens with growth but is capped. Seeds gravitationally affect each other's orbits using masses based on collected material, while the star stays fixed. Seeds merge when their visible edges touch and combine mass. Between residents, the planet with more protection survives, counting moons, rings, the size boost, the life glow, and laser defense. If both have equal protection, either can survive. Size decides only when neither has protection. From thirty seconds, leftover dust gradually drifts outward and off the screen at staggered times. All dust is gone by two minutes. After the dust clears, comets arrive automatically from the edges. Meteoroids start arriving thirty seconds after the first comet enters the screen. Up to ${MAX_COMETS} comets and ${MAX_METEOROIDS} meteoroids can be active at once. Comets are icy blue with fading blue trails. They have the same width as a regular meteoroid, are half transparent, and move more slowly as they pass through the inner system. When a comet and a resident touch, the resident absorbs the comet and keeps its orbit at contact. Two comets merge into one comet on contact. Mergers let a resident planet gain or restore three moons, rings, and a size boost, one layer at a time. After thirty seconds of active playback with the size boost, the planet gains a pulsing glow in its own colour to show that life has begun. Losing the glow restarts the wait if the size boost is still there. Meteoroids have small red bodies and red trails. Two regular meteoroids merge into one meteoroid twice the normal width and twice their average speed at contact. If a big meteoroid hits another meteoroid, one big meteoroid continues unchanged and the other disappears. A regular meteoroid takes one life and a merged meteoroid takes up to two. After thirty more seconds with the glow, a planet can fire shots in its own colour at nearby meteoroids and resident planets. A shot destroys a meteoroid or a comet in its path, removes one layer from a protected planet, or destroys one with no protection. Meteoroid impacts remove laser defense first, then the glow, the size boost, the rings, the moons, and finally the planet. Destroyed planets fade out. Contact with the star removes the meteoroid. Reset starts fresh. Visible sizes, dust attraction, clearing motion, and time are exaggerated.`);
   resetOrbit();
 }
 
@@ -161,11 +165,13 @@ function pauseOrbit() {
 function resetOrbit() {
   isPlaying = false;
   noLoop();
-  roguePlanets = [];
   comets = [];
+  cometTrail = [];
+  nextCometTrailAt = 0;
+  meteoroids = [];
   laserShots = [];
-  nextRogueAt = 0;
-  nextCometAt = null;
+  nextCometAt = 0;
+  nextMeteoroidAt = null;
   mergerAnimations = [];
   planetFades = [];
   const view = getSpaceView();
@@ -249,7 +255,7 @@ function getVisitorApproach(view, radius, residents, {
   if (approachRadius <= view.radius / view.pixelsPerAU) return null;
   const radial = { x: position.x / approachRadius, y: position.y / approachRadius };
   const systemRadius = Math.max(view.outerSeedOrbit,
-    ...residents.filter(seed => !seed.isRogue)
+    ...residents.filter(seed => !seed.isComet)
       .map(seed => Math.hypot(seed.position.x, seed.position.y)));
   // Unbound Keplerian approach: choose an encounter distance, NOT a target planet.
   // v² = v_infinity² + 2μ/r; h² = q² v_infinity² + 2μq.
@@ -278,39 +284,38 @@ function getVisitorApproach(view, radius, residents, {
   };
 }
 
-function addComet(view) {
-  const approach = getVisitorApproach(view, COMET_CORE_RADIUS, seeds.filter(seed => seed.active), {
-    excessSpeedRange: COMET_EXCESS_SPEED_RANGE,
+function addMeteoroid(view) {
+  const approach = getVisitorApproach(view, VISITOR_CORE_RADIUS, seeds.filter(seed => seed.active), {
+    excessSpeedRange: METEOROID_EXCESS_SPEED_RANGE,
   });
   if (!approach) return;
-  comets.push({ ...approach, strength: 1, motionRate: COMET_MOTION_RATE, trail: [] });
+  meteoroids.push({ ...approach, strength: 1, motionRate: METEOROID_MOTION_RATE, trail: [] });
 }
 
-function getCometRadius(comet) {
-  return COMET_CORE_RADIUS * comet.strength;
+function getMeteoroidRadius(meteoroid) {
+  return VISITOR_CORE_RADIUS * meteoroid.strength;
 }
 
-function addRoguePlanet(view) {
+function addComet(view) {
   // A stylized 5–30 Earth-mass visitor with a fixed display size.
   const earthMasses = random(5, 30);
   const material = earthMasses / EARTH_MASSES_PER_MATERIAL_UNIT;
-  const radius = view.radius * ROGUE_STAR_SIZE_RATIO;
   const residents = seeds.filter(seed => seed.active);
-  const approach = getVisitorApproach(view, radius, residents, {
-    closestApproachRange: ROGUE_CLOSEST_APPROACH_RANGE,
+  const approach = getVisitorApproach(view, VISITOR_CORE_RADIUS, residents, {
+    closestApproachRange: COMET_CLOSEST_APPROACH_RANGE,
   });
   if (!approach) return;
-  const roguePlanet = {
+  const comet = {
     ...approach,
     material,
     visibleMaterial: material,
-    isRogue: true,
-    motionRate: ROGUE_MOTION_RATE,
+    isComet: true,
+    motionRate: COMET_MOTION_RATE,
     collected: 0,
     entering: true,
   };
-  roguePlanets.push(roguePlanet);
-  seeds = [...residents, roguePlanet];
+  comets.push(comet);
+  seeds = [...residents, comet];
 }
 
 function retireOffscreenVisitor(body, position, radius, view) {
@@ -331,77 +336,90 @@ function retireOffscreenVisitor(body, position, radius, view) {
 }
 
 function updateVisitors(view) {
-  for (const body of roguePlanets) {
+  for (const body of comets) {
     retireOffscreenVisitor(body, getSeedDisplayPosition(body), getSeedRadius(body, view.radius), view);
   }
-  for (const comet of comets) {
-    if (comet.active) retireOffscreenVisitor(comet, comet.position, getCometRadius(comet), view);
-    comet.trail = comet.trail.filter(point => diskAgeSeconds - point.time < COMET_TRAIL_SECONDS);
+  for (const meteoroid of meteoroids) {
+    if (meteoroid.active) retireOffscreenVisitor(meteoroid, meteoroid.position, getMeteoroidRadius(meteoroid), view);
+    meteoroid.trail = meteoroid.trail.filter(point => diskAgeSeconds - point.time < METEOROID_TRAIL_SECONDS);
   }
-  roguePlanets = roguePlanets.filter(body => body.active);
-  comets = comets.filter(comet => comet.active || comet.trail.length > 0);
+  comets = comets.filter(body => body.active);
+  if (cometTrail.length) {
+    cometTrail = cometTrail.filter(point => diskAgeSeconds - point.time < COMET_TRAIL_SECONDS);
+  }
+  meteoroids = meteoroids.filter(meteoroid => meteoroid.active || meteoroid.trail.length > 0);
   if (!isPlaying || diskAgeSeconds < DISK_CLEARING_END_SECONDS || dustParticles.length > 0) return;
 
-  if (!systemReporter.hasSeenIntro("rogues") && roguePlanets.filter(body => body.visibleOnScreen).length >= 2) {
-    systemReporter.intro("rogues");
-  }
-  if (!systemReporter.hasSeenIntro("comets")
-    && comets.filter(comet => comet.active && comet.visibleOnScreen).length >= 2) {
+  if (!systemReporter.hasSeenIntro("comets") && comets.filter(body => body.visibleOnScreen).length >= 2) {
     systemReporter.intro("comets");
   }
-  if (diskAgeSeconds >= nextRogueAt && roguePlanets.length < MAX_ROGUE_PLANETS) {
-    addRoguePlanet(view);
-    nextRogueAt = diskAgeSeconds + random(...VISITOR_ARRIVAL_INTERVAL);
+  if (!systemReporter.hasSeenIntro("meteoroids")
+    && meteoroids.filter(meteoroid => meteoroid.active && meteoroid.visibleOnScreen).length >= 2) {
+    systemReporter.intro("meteoroids");
   }
-  if (nextCometAt === null && roguePlanets.some(body => body.hasEnteredScreen)) {
-    nextCometAt = diskAgeSeconds + COMET_ARRIVAL_DELAY_SECONDS;
-  }
-  if (nextCometAt !== null && diskAgeSeconds >= nextCometAt
-    && comets.filter(comet => comet.active).length < MAX_COMETS) {
+  if (diskAgeSeconds >= nextCometAt && comets.length < MAX_COMETS) {
     addComet(view);
     nextCometAt = diskAgeSeconds + random(...VISITOR_ARRIVAL_INTERVAL);
   }
+  if (nextMeteoroidAt === null && comets.some(body => body.hasEnteredScreen)) {
+    nextMeteoroidAt = diskAgeSeconds + METEOROID_ARRIVAL_DELAY_SECONDS;
+  }
+  if (nextMeteoroidAt !== null && diskAgeSeconds >= nextMeteoroidAt
+    && meteoroids.filter(meteoroid => meteoroid.active).length < MAX_METEOROIDS) {
+    addMeteoroid(view);
+    nextMeteoroidAt = diskAgeSeconds + random(...VISITOR_ARRIVAL_INTERVAL);
+  }
 }
 
-function advanceComets(view, surfaceRadius, planets) {
-  const motions = [];
+function recordCometTrails() {
+  if (!comets.length || diskAgeSeconds + 1e-9 < nextCometTrailAt) return;
+  // Keep blue trails separate from the comet bodies so they can fade after a merger.
+  // Sample at half the physics rate since up to 40 comets can be active at once.
+  nextCometTrailAt = diskAgeSeconds + COMET_TRAIL_SAMPLE_SECONDS;
   for (const comet of comets) {
-    if (!comet.active) continue;
-    const start = comet.position;
-    const radius = getCometRadius(comet);
-    const cometStep = PHYSICS_STEP * comet.motionRate;
-    const impact = stepComet(comet, STAR_MASS, cometStep, surfaceRadius, radius / view.pixelsPerAU, planets);
-    comet.trail.push({ ...comet.position, radius, time: diskAgeSeconds });
+    if (comet.active) cometTrail.push({ ...getSeedDisplayPosition(comet), time: diskAgeSeconds });
+  }
+}
+
+function advanceMeteoroids(view, surfaceRadius, planets) {
+  const motions = [];
+  for (const meteoroid of meteoroids) {
+    if (!meteoroid.active) continue;
+    const start = meteoroid.position;
+    const radius = getMeteoroidRadius(meteoroid);
+    const meteoroidStep = PHYSICS_STEP * meteoroid.motionRate;
+    const impact = stepMeteoroid(meteoroid, STAR_MASS, meteoroidStep, surfaceRadius, radius / view.pixelsPerAU, planets);
+    meteoroid.trail.push({ ...meteoroid.position, radius, time: diskAgeSeconds });
     if (!impact) {
-      motions.push({ comet, start });
+      motions.push({ meteoroid, start });
       continue;
     }
-    comet.active = false;
+    meteoroid.active = false;
     if (!impact.planet) continue;
     const { seed } = impact.planet;
-    for (let damage = 0; damage < comet.strength; damage++) {
+    for (let damage = 0; damage < meteoroid.strength; damage++) {
       if (!removePlanetProtection(seed)) {
         destroyPlanet(seed, view);
-        // Stop at destruction, even if the comet had damage left over.
+        // Stop at destruction, even if the meteoroid had damage left over.
         planets.splice(planets.indexOf(impact.planet), 1);
         break;
       }
     }
-    if (!seed.isRogue) systemReporter.report(seed.active ? "cometDamage" : "cometDestroyedPlanet");
+    if (!seed.isComet) systemReporter.report(seed.active ? "meteoroidDamage" : "meteoroidDestroyedPlanet");
   }
-  mergeTouchingComets(motions, view.pixelsPerAU);
+  mergeTouchingMeteoroids(motions, view.pixelsPerAU);
   return motions;
 }
 
-function mergeTouchingComets(motions, pixelsPerAU) {
+function mergeTouchingMeteoroids(motions, pixelsPerAU) {
   const contacts = [];
   for (let i = 0; i < motions.length; i++) {
-    const { comet: a, start: startA } = motions[i];
+    const { meteoroid: a, start: startA } = motions[i];
     for (let j = i + 1; j < motions.length; j++) {
-      const { comet: b, start: startB } = motions[j];
+      const { meteoroid: b, start: startB } = motions[j];
       const fraction = getCircleContactFraction(startA.x - startB.x, startA.y - startB.y,
         a.position.x - b.position.x, a.position.y - b.position.y,
-        (getCometRadius(a) + getCometRadius(b)) / pixelsPerAU);
+        (getMeteoroidRadius(a) + getMeteoroidRadius(b)) / pixelsPerAU);
       if (fraction <= 1) contacts.push({ a, b, fraction });
     }
   }
@@ -411,15 +429,15 @@ function mergeTouchingComets(motions, pixelsPerAU) {
   for (const { a, b } of contacts) {
     if (!a.active || !b.active || changedPaths.has(a) || changedPaths.has(b)) continue;
     const [survivor, absorbed] = a.strength >= b.strength ? [a, b] : [b, a];
-    if (survivor.strength < MERGED_COMET_STRENGTH) {
-      // Only two regular comets combine paths. An existing big comet stays unchanged.
+    if (survivor.strength < MERGED_METEOROID_STRENGTH) {
+      // Only two regular meteoroids combine paths. An existing big meteoroid stays unchanged.
       const firstSpeed = Math.hypot(survivor.velocity.x, survivor.velocity.y);
       const secondSpeed = Math.hypot(absorbed.velocity.x, absorbed.velocity.y);
-      const speed = (firstSpeed + secondSpeed) / 2 * MERGED_COMET_SPEED_MULTIPLIER;
+      const speed = (firstSpeed + secondSpeed) / 2 * MERGED_METEOROID_SPEED_MULTIPLIER;
       const combinedX = survivor.velocity.x + absorbed.velocity.x;
       const combinedY = survivor.velocity.y + absorbed.velocity.y;
       const combinedSpeed = Math.hypot(combinedX, combinedY);
-      // Near head-on, keep the faster comet's direction so they don't stall.
+      // Near head-on, keep the faster meteoroid's direction so they don't stall.
       const fallback = firstSpeed >= secondSpeed ? survivor.velocity : absorbed.velocity;
       const angle = combinedSpeed > (firstSpeed + secondSpeed) * 0.05
         ? Math.atan2(combinedY, combinedX)
@@ -429,10 +447,10 @@ function mergeTouchingComets(motions, pixelsPerAU) {
       for (const axis of ["x", "y"]) {
         survivor.position[axis] = lerp(survivor.position[axis], absorbed.position[axis], 0.5);
       }
-      survivor.strength = MERGED_COMET_STRENGTH;
+      survivor.strength = MERGED_METEOROID_STRENGTH;
       survivor.hasEnteredScreen ||= absorbed.hasEnteredScreen;
       changedPaths.add(survivor);
-      systemReporter.report("cometMerger");
+      systemReporter.report("meteoroidMerger");
     }
     absorbed.active = false; // Its existing trail fades normally.
   }
@@ -450,11 +468,11 @@ function findLaserThreat(shooter, origin, range) {
       nearest = { dx, dy, velocity: body.velocity, motionRate: body.motionRate ?? 1, targetPlanet };
     }
   }
-  for (const comet of comets) {
-    if (comet.active) consider(comet, comet.position);
+  for (const meteoroid of meteoroids) {
+    if (meteoroid.active) consider(meteoroid, meteoroid.position);
   }
   for (const planet of seeds) {
-    if (planet.active && !planet.isRogue && planet !== shooter) {
+    if (planet.active && !planet.isComet && planet !== shooter) {
       consider(planet, getSeedDisplayPosition(planet), planet);
     }
   }
@@ -499,30 +517,30 @@ function firePlanetLasers(view) {
   }
 }
 
-function cometThreatensPlanet(comet, planet, view, surfaceRadius) {
+function meteoroidThreatensPlanet(meteoroid, planet, view, surfaceRadius) {
   if (!planet.active) return false;
-  // Only report a save if a short projection puts the comet on course for its shooter.
+  // Only report a save if a short projection puts the meteoroid on course for its shooter.
   const origin = getSeedDisplayPosition(planet);
   const lookahead = 2 * YEARS_PER_SECOND;
-  const endX = comet.position.x + comet.velocity.x * comet.motionRate * lookahead;
-  const endY = comet.position.y + comet.velocity.y * comet.motionRate * lookahead;
-  const coreRadius = getCometRadius(comet) / view.pixelsPerAU;
+  const endX = meteoroid.position.x + meteoroid.velocity.x * meteoroid.motionRate * lookahead;
+  const endY = meteoroid.position.y + meteoroid.velocity.y * meteoroid.motionRate * lookahead;
+  const coreRadius = getMeteoroidRadius(meteoroid) / view.pixelsPerAU;
   const contact = getCircleContactFraction(
-    comet.position.x - origin.x, comet.position.y - origin.y,
+    meteoroid.position.x - origin.x, meteoroid.position.y - origin.y,
     endX - origin.x - planet.velocity.x * lookahead,
     endY - origin.y - planet.velocity.y * lookahead,
     coreRadius + getSeedRadius(planet, view.radius) / view.pixelsPerAU,
   );
-  const starContact = getCircleContactFraction(comet.position.x, comet.position.y, endX, endY,
+  const starContact = getCircleContactFraction(meteoroid.position.x, meteoroid.position.y, endX, endY,
     surfaceRadius + coreRadius);
   return contact <= 1 && contact < starContact;
 }
 
-function advanceLaserShots(view, surfaceRadius, planets, cometMotions) {
+function advanceLaserShots(view, surfaceRadius, planets, meteoroidMotions) {
   const dt = PHYSICS_STEP / YEARS_PER_SECOND;
   const shotRadius = LASER_SHOT_RADIUS / view.pixelsPerAU;
-  const cometTargets = cometMotions.filter(({ comet }) => comet.active).map(({ comet, start }) => ({
-    comet, start, end: comet.position, radius: getCometRadius(comet) / view.pixelsPerAU,
+  const meteoroidTargets = meteoroidMotions.filter(({ meteoroid }) => meteoroid.active).map(({ meteoroid, start }) => ({
+    meteoroid, start, end: meteoroid.position, radius: getMeteoroidRadius(meteoroid) / view.pixelsPerAU,
   }));
   laserShots = laserShots.filter(shot => {
     if (diskAgeSeconds >= shot.expiresAt) return false;
@@ -538,22 +556,22 @@ function advanceLaserShots(view, surfaceRadius, planets, cometMotions) {
         hit = target;
       }
     }
-    for (const target of cometTargets) {
-      if (target.comet.active) consider(target);
+    for (const target of meteoroidTargets) {
+      if (target.meteoroid.active) consider(target);
     }
     for (const target of planets) {
       if (target.seed.active && target.seed !== shot.shooter) consider(target);
     }
     if (fraction <= 1) {
-      if (hit?.comet) {
-        hit.comet.active = false;
-        if (systemReporter.canReport("interceptedComet")
-          && cometThreatensPlanet(hit.comet, shot.shooter, view, surfaceRadius)) {
-          systemReporter.report("interceptedComet");
+      if (hit?.meteoroid) {
+        hit.meteoroid.active = false;
+        if (systemReporter.canReport("interceptedMeteoroid")
+          && meteoroidThreatensPlanet(hit.meteoroid, shot.shooter, view, surfaceRadius)) {
+          systemReporter.report("interceptedMeteoroid");
         }
-      } else if (hit?.seed && (hit.seed.isRogue || !removePlanetProtection(hit.seed))) {
+      } else if (hit?.seed && (hit.seed.isComet || !removePlanetProtection(hit.seed))) {
         destroyPlanet(hit.seed, view);
-        if (!hit.seed.isRogue) systemReporter.report("planetShotDown");
+        if (!hit.seed.isComet) systemReporter.report("planetShotDown");
       }
       return false;
     }
@@ -576,8 +594,8 @@ function advanceOrbit(frameSeconds) {
       (diskAgeSeconds - DISK_CLEARING_START_SECONDS)
         / (DISK_CLEARING_END_SECONDS - DISK_CLEARING_START_SECONDS)));
     const gasAmount = 1 - smoothProgress(clearing);
-    const hasActiveComets = comets.some(comet => comet.active);
-    const planetStarts = hasActiveComets || laserShots.length > 0
+    const hasActiveMeteoroids = meteoroids.some(meteoroid => meteoroid.active);
+    const planetStarts = hasActiveMeteoroids || laserShots.length > 0
       ? seeds.filter(seed => seed.active).map(seed => ({ seed, start: { ...getSeedDisplayPosition(seed) } }))
       : null;
     // Real mass-scaled mutual gravity, separate from the exaggerated dust pull.
@@ -589,8 +607,8 @@ function advanceOrbit(frameSeconds) {
         seed, start, end: getSeedDisplayPosition(seed), mass: getSeedMass(seed),
         radius: getSeedRadius(seed, view.radius) / view.pixelsPerAU,
       }));
-      const cometMotions = hasActiveComets ? advanceComets(view, surfaceRadius, planets) : [];
-      if (laserShots.length > 0) advanceLaserShots(view, surfaceRadius, planets, cometMotions);
+      const meteoroidMotions = hasActiveMeteoroids ? advanceMeteoroids(view, surfaceRadius, planets) : [];
+      if (laserShots.length > 0) advanceLaserShots(view, surfaceRadius, planets, meteoroidMotions);
     }
     const attractors = seeds.filter(seed => seed.active).map(seed => ({
       position: seed.position,
@@ -619,13 +637,14 @@ function advanceOrbit(frameSeconds) {
     // Colour is a visual milestone, not a scientific planet-formation threshold.
     const colourBlend = -Math.expm1(-PHYSICS_STEP / YEARS_PER_SECOND / 2);
     for (const seed of seeds) {
-      if (!seed.active || seed.isRogue) continue;
+      if (!seed.active || seed.isComet) continue;
       updatePlanetEvolution(seed);
       if (hasDust) seed.visibleMaterial += (seed.dustMaterial - seed.visibleMaterial) * growthBlend;
       const colourTarget = seed.collected >= SEED_COLOUR_THRESHOLD ? 1 : 0;
       seed.colourProgress += (colourTarget - seed.colourProgress) * colourBlend;
     }
     firePlanetLasers(view);
+    recordCometTrails();
     timeAccumulator = Math.max(0, timeAccumulator - PHYSICS_STEP);
   }
   dustParticles = dustParticles.filter(particle => particle.remaining > 0);
@@ -691,7 +710,7 @@ function setPlanetSizeProtection(seed, active) {
 }
 
 function addPlanetProtection(seed) {
-  if (seed.isRogue) return;
+  if (seed.isComet) return;
   seed.moons ??= [];
   if (seed.moons.length < MAX_MOONS) {
     seed.moons.push({ angle: random(TWO_PI), startedAt: diskAgeSeconds });
@@ -750,7 +769,7 @@ function getPlanetProtectionCount(seed) {
 }
 
 function getSeedRadius(seed, starRadius) {
-  if (seed.isRogue) return starRadius * ROGUE_STAR_SIZE_RATIO;
+  if (seed.isComet) return VISITOR_CORE_RADIUS;
   // Cube-root scaling is a simple common-density assumption, not a composition model.
   // Give collected dust a small visual boost without changing its physical mass.
   const acquired = Math.max(0, seed.visibleMaterial - SEED_STARTING_MATERIAL) * SEED_DUST_VISUAL_GAIN;
@@ -776,7 +795,7 @@ function getSeedDisplayPosition(seed) {
 }
 
 function getSeedAppearance(seed) {
-  if (seed.isRogue) return { opacity: 1, colour: ROGUE_COLOUR };
+  if (seed.isComet) return { opacity: COMET_OPACITY, colour: COMET_COLOUR };
   const acquired = seed.visibleMaterial - SEED_STARTING_MATERIAL;
   return {
     opacity: seed.opacity + (1 - seed.opacity) * acquired / (acquired + 4),
@@ -819,8 +838,8 @@ function drawMergerAnimations(context, view, dustOpacity) {
 }
 
 function firstPlanetSurvives(first, second, firstRadius, secondRadius) {
-  if (first.isRogue && second.isRogue) return first.material >= second.material;
-  if (first.isRogue || second.isRogue) return !first.isRogue;
+  if (first.isComet && second.isComet) return first.material >= second.material;
+  if (first.isComet || second.isComet) return !first.isComet;
 
   const firstProtection = getPlanetProtectionCount(first);
   const secondProtection = getPlanetProtectionCount(second);
@@ -845,14 +864,14 @@ function mergeTouchingSeeds(view) {
         const contactDistance = (firstRadius + secondRadius) / view.pixelsPerAU;
         if (Math.hypot(first.position.x - second.position.x,
           first.position.y - second.position.y) > contactDistance) continue;
-        const bothRogues = first.isRogue && second.isRogue;
-        const bothResidents = !first.isRogue && !second.isRogue;
+        const bothComets = first.isComet && second.isComet;
+        const bothResidents = !first.isComet && !second.isComet;
         const firstSurvives = firstPlanetSurvives(first, second, firstRadius, secondRadius);
         const survivor = firstSurvives ? first : second;
         const absorbed = survivor === first ? second : first;
         const absorbedPosition = { ...getSeedDisplayPosition(absorbed) };
         const absorbedAppearance = getSeedAppearance(absorbed);
-        if (absorbed.isRogue && !survivor.isRogue) {
+        if (absorbed.isComet && !survivor.isComet) {
           // Feeding a resident transfers material while keeping its orbit at contact.
           absorbSeedMaterial(survivor, absorbed);
         } else {
@@ -883,7 +902,7 @@ function mergeTouchingSeeds(view) {
           ...absorbedAppearance,
           startedAt: diskAgeSeconds,
         });
-        if (bothRogues) {
+        if (bothComets) {
           survivor.entering = first.entering && second.entering;
           survivor.hasEnteredScreen = first.hasEnteredScreen || second.hasEnteredScreen;
         }
@@ -1038,21 +1057,34 @@ function createDustCloud(view) {
   return particles;
 }
 
-function drawComets(context, x, y, pixelsPerAU) {
-  for (const comet of comets) {
-    for (const point of comet.trail) {
-      const remaining = 1 - (diskAgeSeconds - point.time) / COMET_TRAIL_SECONDS;
-      context.fillStyle = `rgba(${COMET_COLOUR}, ${0.6 * remaining ** 2})`;
+function drawCometTrails(context, { x, y, pixelsPerAU }) {
+  const colour = COMET_COLOUR.join(",");
+  for (const point of cometTrail) {
+    const remaining = 1 - (diskAgeSeconds - point.time) / COMET_TRAIL_SECONDS;
+    if (remaining <= 0) continue;
+    context.fillStyle = `rgba(${colour}, ${COMET_OPACITY * 0.38 * remaining ** 2})`;
+    context.beginPath();
+    context.arc(x + point.x * pixelsPerAU, y + point.y * pixelsPerAU,
+      VISITOR_CORE_RADIUS * remaining, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
+function drawMeteoroids(context, x, y, pixelsPerAU) {
+  for (const meteoroid of meteoroids) {
+    for (const point of meteoroid.trail) {
+      const remaining = 1 - (diskAgeSeconds - point.time) / METEOROID_TRAIL_SECONDS;
+      context.fillStyle = `rgba(${METEOROID_COLOUR}, ${0.6 * remaining ** 2})`;
       context.beginPath();
       context.arc(x + point.x * pixelsPerAU, y + point.y * pixelsPerAU,
         point.radius * remaining, 0, Math.PI * 2);
       context.fill();
     }
-    if (comet.active) {
-      context.fillStyle = `rgb(${COMET_COLOUR})`;
+    if (meteoroid.active) {
+      context.fillStyle = `rgb(${METEOROID_COLOUR})`;
       context.beginPath();
-      context.arc(x + comet.position.x * pixelsPerAU, y + comet.position.y * pixelsPerAU,
-        getCometRadius(comet), 0, Math.PI * 2);
+      context.arc(x + meteoroid.position.x * pixelsPerAU, y + meteoroid.position.y * pixelsPerAU,
+        getMeteoroidRadius(meteoroid), 0, Math.PI * 2);
       context.fill();
     }
   }
@@ -1186,11 +1218,12 @@ function drawSpaceBodies(context, view, dustOpacity) {
     context.fill();
   }
   // Draw the smaller remnants underneath the survivors, so they slide into the disk.
+  drawCometTrails(context, view);
   drawMergerAnimations(context, view, dustOpacity);
   drawPlanetFades(context, view, dustOpacity);
-  drawComets(context, x, y, pixelsPerAU);
+  drawMeteoroids(context, x, y, pixelsPerAU);
   drawLaserShots(context, view);
-  const entryBounds = roguePlanets.some(body => body.entering) ? getVisitorScreenBounds() : null;
+  const entryBounds = comets.some(body => body.entering) ? getVisitorScreenBounds() : null;
   for (const seed of seeds) {
     if (!seed.active) continue;
     const position = getSeedDisplayPosition(seed);
@@ -1221,7 +1254,7 @@ function reportFormationMessages(view) {
     && !systemReporter.hasSeenIntro("dustClearing");
   if (!first && !clearing) return;
   const visible = seeds.filter(seed => {
-    if (!seed.active || seed.isRogue || seed.colourProgress < 0.25) return false;
+    if (!seed.active || seed.isComet || seed.colourProgress < 0.25) return false;
     const position = getSeedDisplayPosition(seed);
     const x = view.x + position.x * view.pixelsPerAU;
     const y = view.y + position.y * view.pixelsPerAU;
