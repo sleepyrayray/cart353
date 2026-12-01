@@ -28,6 +28,9 @@ const PLANET_LIFE_PULSE_SECONDS = 1.5;
 const PLANET_LASER_WAIT_SECONDS = 30;
 const LASER_RANGE_PIXELS = 145;
 const LASER_SPEED_PIXELS_PER_SECOND = 70;
+const LASER_MOBILE_TRAVEL_FRACTION = 1 / 3;
+const COMPACT_PLAYBACK_WIDTH = 520; // Matches the stacked controls layout in CSS.
+const TOUCH_POINTER_QUERY = window.matchMedia("(pointer: coarse)");
 const LASER_SHOT_INTERVAL_SECONDS = 1.5;
 const LASER_SHOT_LIFETIME_SECONDS = 3;
 const LASER_SHOT_FADE_SECONDS = 0.6;
@@ -482,8 +485,14 @@ function findLaserThreat(shooter, origin, range) {
 }
 
 function firePlanetLasers(view) {
-  const range = Math.min(LASER_RANGE_PIXELS, Math.min(width, height) * 0.3) / view.pixelsPerAU;
-  const speed = LASER_SPEED_PIXELS_PER_SECOND / view.pixelsPerAU;
+  const playAreaSize = Math.min(width, height);
+  const range = Math.min(LASER_RANGE_PIXELS, playAreaSize * 0.3) / view.pixelsPerAU;
+  const isMobile = width <= COMPACT_PLAYBACK_WIDTH || TOUCH_POINTER_QUERY.matches;
+  // Keep the same lifetime and fade; on phones, travel a shorter distance in that time.
+  const speedPixels = isMobile
+    ? Math.min(LASER_SPEED_PIXELS_PER_SECOND, playAreaSize * LASER_MOBILE_TRAVEL_FRACTION / LASER_SHOT_LIFETIME_SECONDS)
+    : LASER_SPEED_PIXELS_PER_SECOND;
+  const speed = speedPixels / view.pixelsPerAU;
   for (const planet of seeds) {
     if (!planet.active || !planet.laserDefense || diskAgeSeconds < planet.nextLaserShotAt) continue;
     const origin = getSeedDisplayPosition(planet);
