@@ -6,6 +6,7 @@ const STAR_DISPLAY_FACTOR = 0.3 + 0.7 * (1 / 6) ** 0.6;
 const MAX_DUST_COUNT = 6750;
 const DUST_COUNT_MULTIPLIER = 6.75;
 const DUST_FADE_SECONDS = 1.2;
+const MAX_DUST_RADIUS = 1.5; // Pixels, including dust that flies past the system.
 // Shared display scale for the star and seeds, not a change to their masses.
 const BODY_VISUAL_SCALE = 1.8;
 const CAMERA_REFERENCE_BODY_SCALE = 1.5;
@@ -611,26 +612,31 @@ function advanceOrbit(frameSeconds) {
       const meteoroidMotions = hasActiveMeteoroids ? advanceMeteoroids(view, surfaceRadius, planets) : [];
       if (laserShots.length > 0) advanceLaserShots(view, surfaceRadius, planets, meteoroidMotions);
     }
-    const attractors = seeds.filter(seed => seed.active).map(seed => ({
-      position: seed.position,
-      materialRatio: seed.visibleMaterial / SEED_STARTING_MATERIAL,
-    }));
     const hasDust = dustParticles.some(particle => particle.remaining > 0);
+    // Seed positions and visible radii stay fixed until this tick's dust is done.
+    const dustSeedGrid = hasDust ? new Map() : null;
+    if (dustSeedGrid) {
+      for (const seed of seeds) {
+        if (!seed.active) continue;
+        indexDustSeed(dustSeedGrid, seed, getSeedRadius(seed, view.radius), view.pixelsPerAU,
+          MAX_DUST_RADIUS, seed.visibleMaterial / SEED_STARTING_MATERIAL);
+      }
+    }
     for (const particle of dustParticles) {
       if (particle.remaining <= 0) continue;
       if (diskAgeSeconds >= particle.departureStart) {
         moveDepartingDust(particle, dustExitRadius);
-        if (particle.remaining > 0) collectDust(particle, view.pixelsPerAU, view.radius);
+        if (particle.remaining > 0) collectDust(particle, view.pixelsPerAU, dustSeedGrid);
         continue;
       }
-      if (!stepOrbitingBody(particle, STAR_MASS, PHYSICS_STEP, surfaceRadius, true, attractors, gasAmount)) {
+      if (!stepOrbitingBody(particle, STAR_MASS, PHYSICS_STEP, surfaceRadius, true, dustSeedGrid, gasAmount)) {
         particle.remaining = 0;
         continue;
       }
       const distance = Math.hypot(particle.position.x, particle.position.y);
       const heat = Math.max(0, 1 - distance / heatRadius);
       particle.remaining = Math.max(0, particle.remaining - heat * PHYSICS_STEP / YEARS_PER_SECOND / 0.6);
-      if (particle.remaining > 0) collectDust(particle, view.pixelsPerAU, view.radius);
+      if (particle.remaining > 0) collectDust(particle, view.pixelsPerAU, dustSeedGrid);
     }
     // Ease toward dust collected by this planet. When the disk clears, the body
     // stays at the size it reached during formation.
@@ -916,15 +922,14 @@ function mergeTouchingSeeds(view) {
   } while (merged);
 }
 
-function collectDust(particle, pixelsPerAU, starRadius) {
+function collectDust(particle, pixelsPerAU, dustSeedGrid) {
   // Contact uses exactly the radii drawn on screen, converted to world units.
   // Each dot is one material bundle; heat loss reduces what it can contribute.
   // If contacts overlap, choose the closest seed instead of favouring array order.
   let collector = null;
   let closest = Infinity;
-  for (const seed of seeds) {
-    if (!seed.active) continue;
-    const collectionRadius = (getSeedRadius(seed, starRadius) + particle.size) / pixelsPerAU;
+  for (const { seed, radius } of getDustSeedCandidates(dustSeedGrid, particle.position)) {
+    const collectionRadius = (radius + particle.size) / pixelsPerAU;
     const dx = particle.position.x - seed.position.x;
     const dy = particle.position.y - seed.position.y;
     const distanceSquared = dx * dx + dy * dy;
@@ -988,14 +993,14 @@ function createDustParticle(position) {
   let direction = angle + HALF_PI + random(-0.08, 0.08);
   let speed = circularSpeed * random(0.97, 1.03);
   let dragCoupling = random(1, 3);
-  let size = random(0.7, 1.5);
+  let size = random(0.7, MAX_DUST_RADIUS);
   if (passing) {
     // Fast, weakly coupled material can leave instead of being forced into orbit.
     // A small flyby population has varied directions, not an outward-only bias.
     direction = random(TWO_PI);
     speed = circularSpeed * random(1.5, 1.8);
     dragCoupling = random(0.05, 0.25);
-    size = random(1.1, 1.5);
+    size = random(1.1, MAX_DUST_RADIUS);
   } else if (counterclockwise) {
     // Rare fine grains respond quickly enough to gas to have a chance to turn.
     // They can still lose angular momentum and fall inward; survival is not forced.

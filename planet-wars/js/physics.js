@@ -200,6 +200,41 @@ const SEED_INITIAL_PULL = 0.08;
 const SEED_MAX_PULL = 0.4;
 const SEED_MAX_ACCELERATION = 4;
 const SEED_PULL_SOFTENING = 0.06;
+const DUST_SEED_CELL_SIZE = 1; // AU
+const NO_DUST_SEEDS = [];
+
+function indexDustSeed(grid, seed, radius, pixelsPerAU, maxDustRadius, materialRatio) {
+  const growth = Math.max(0, materialRatio - 1);
+  const amount = growth / (growth + 4);
+  const pull = SEED_INITIAL_PULL + (SEED_MAX_PULL - SEED_INITIAL_PULL) * amount;
+  const reach = 0.45 + 0.35 * amount;
+  // At twice the reach, the old falloff is already exp(-16), about one ten-millionth.
+  const pullLimit = 2 * reach;
+  const influence = Math.max(pullLimit, (radius + maxDustRadius) / pixelsPerAU);
+  const { x, y } = seed.position;
+  const entry = { seed, radius, pull, reach, pullLimitSquared: pullLimit ** 2 };
+  // List the seed in every cell its pull or contact can reach. A dust point only
+  // needs to look up its own cell, including when it is just across a boundary.
+  const left = Math.floor((x - influence) / DUST_SEED_CELL_SIZE);
+  const right = Math.floor((x + influence) / DUST_SEED_CELL_SIZE);
+  const top = Math.floor((y - influence) / DUST_SEED_CELL_SIZE);
+  const bottom = Math.floor((y + influence) / DUST_SEED_CELL_SIZE);
+  if (![left, right, top, bottom].every(Number.isSafeInteger)) return;
+  for (let column = left; column <= right; column++) {
+    let rows = grid.get(column);
+    if (!rows) grid.set(column, rows = new Map());
+    for (let row = top; row <= bottom; row++) {
+      let cell = rows.get(row);
+      if (!cell) rows.set(row, cell = []);
+      cell.push(entry);
+    }
+  }
+}
+
+function getDustSeedCandidates(grid, { x, y }) {
+  return grid.get(Math.floor(x / DUST_SEED_CELL_SIZE))
+    ?.get(Math.floor(y / DUST_SEED_CELL_SIZE)) ?? NO_DUST_SEEDS;
+}
 
 function applyGasDrag(body, starMass, timeStep, gasAmount = 1) {
   const distance = Math.max(0.000001, Math.hypot(body.position.x, body.position.y));
@@ -218,46 +253,41 @@ function applyGasDrag(body, starMass, timeStep, gasAmount = 1) {
   body.velocity.y += (gasVelocityY - body.velocity.y) * blend;
 }
 
-function getGravityAcceleration(position, starMass, attractors = []) {
+function getGravityAcceleration(position, starMass, dustSeedGrid) {
   const distance = Math.max(0.000001, Math.hypot(position.x, position.y));
   const strength = -GRAVITY * starMass / distance ** 3;
   const acceleration = { x: position.x * strength, y: position.y * strength };
-  for (const attractor of attractors) {
-    const dx = attractor.position.x - position.x;
-    const dy = attractor.position.y - position.y;
+  if (!dustSeedGrid) return acceleration;
+  for (const { seed, pull, reach, pullLimitSquared } of getDustSeedCandidates(dustSeedGrid, position)) {
+    const dx = seed.position.x - position.x;
+    const dy = seed.position.y - position.y;
+    const distanceSquared = dx * dx + dy * dy;
+    if (distanceSquared === 0 || distanceSquared >= pullLimitSquared) continue;
     const separation = Math.hypot(dx, dy);
-    if (separation > 0) {
-      // Pull and reach increase smoothly with acquired material, then level off.
-      const growth = Math.max(0, attractor.materialRatio - 1);
-      const amount = growth / (growth + 4);
-      const pull = SEED_INITIAL_PULL + (SEED_MAX_PULL - SEED_INITIAL_PULL) * amount;
-      const reach = 0.45 + 0.35 * amount;
-      const softened = separation ** 2 + SEED_PULL_SOFTENING ** 2;
-      const force = Math.min(SEED_MAX_ACCELERATION, pull * separation / softened ** 1.5)
-        * Math.exp(-((separation / reach) ** 4));
-      // Local, smoothly fading deflection; never teleport dust or mark it collected.
-      acceleration.x += dx / separation * force;
-      acceleration.y += dy / separation * force;
-    }
+    const softened = separation ** 2 + SEED_PULL_SOFTENING ** 2;
+    const force = Math.min(SEED_MAX_ACCELERATION, pull * separation / softened ** 1.5)
+      * Math.exp(-((separation / reach) ** 4));
+    acceleration.x += dx / separation * force;
+    acceleration.y += dy / separation * force;
   }
   return acceleration;
 }
 
-function stepOrbitingBody(body, starMass, timeStep, surfaceRadius, useGasDrag = true, attractors = [], gasAmount = 1) {
+function stepOrbitingBody(body, starMass, timeStep, surfaceRadius, useGasDrag = true, dustSeedGrid, gasAmount = 1) {
   // Split gas drag around the gravity step; gravity still uses Velocity Verlet.
   // Gas is an assumed background flow, not a full fluid or N-body simulation.
   const startX = body.position.x;
   const startY = body.position.y;
   if (Math.hypot(startX, startY) <= surfaceRadius) return false;
   if (useGasDrag) applyGasDrag(body, starMass, timeStep / 2, gasAmount);
-  const before = getGravityAcceleration(body.position, starMass, attractors);
+  const before = getGravityAcceleration(body.position, starMass, dustSeedGrid);
   body.position.x += body.velocity.x * timeStep + 0.5 * before.x * timeStep ** 2;
   body.position.y += body.velocity.y * timeStep + 0.5 * before.y * timeStep ** 2;
 
   // Absorb surface crossings before evaluating gravity near the central singularity.
   if (crossesStellarSurface(startX, startY, body.position, surfaceRadius)) return false;
 
-  const after = getGravityAcceleration(body.position, starMass, attractors);
+  const after = getGravityAcceleration(body.position, starMass, dustSeedGrid);
   body.velocity.x += 0.5 * (before.x + after.x) * timeStep;
   body.velocity.y += 0.5 * (before.y + after.y) * timeStep;
   if (useGasDrag) applyGasDrag(body, starMass, timeStep / 2, gasAmount);
