@@ -15,6 +15,10 @@ A 2D p5.js simulation where you watch planets grow from dust around a star. Once
 - **Timer:** Shows how long the simulation has been running.
 - **System messages:** Point out what’s happening during the run.
 
+### Gameplay Screenshot
+
+![Planets with moons and rings orbit a star as blue comets and red meteoroids pass by](assets/gameplay.png)
+
 ### Protection Layers
 
 Planets gain protection in this order:
