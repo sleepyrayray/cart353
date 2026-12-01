@@ -12,7 +12,7 @@ const INTRO_MESSAGES = {
 const LIVE_REPORTS = {
   dustMoonMerger: "Nice! Two planets collided, and the one that survived now has a moon.",
   planetMerger: "Those two planets just became one.",
-  moon: "Look, a new moon is circling that planet.",
+  moon: "Look, a new moon is orbiting that planet.",
   rings: "That planet’s got rings now.",
   sizeBoost: "That planet just got a little bigger.",
   life: "Life has begun on that planet. See it glowing?",

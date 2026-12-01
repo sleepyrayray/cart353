@@ -42,9 +42,10 @@ const VISITOR_ARRIVAL_INTERVAL = [0.75, 1.5];
 const METEOROID_ARRIVAL_DELAY_SECONDS = 30;
 const VISITOR_EDGE_OFFSET = 2;
 const VISITOR_CORE_RADIUS = 3;
+const VISITOR_TRAIL_SECONDS = 1.2;
+const VISITOR_TRAIL_FADE_POWER = 1.5;
 const COMET_COLOUR = [152, 216, 255];
-const COMET_OPACITY = 0.5;
-const COMET_TRAIL_SECONDS = 0.8;
+const COMET_OPACITY = 0.3;
 const COMET_TRAIL_SAMPLE_SECONDS = 1 / 30;
 const COMET_MOTION_RATE = 0.9;
 const COMET_CLOSEST_APPROACH_RANGE = [0.2, 0.7];
@@ -52,7 +53,6 @@ const METEOROID_EXCESS_SPEED_RANGE = [0.55, 1.05];
 const METEOROID_MOTION_RATE = 1.2;
 const MERGED_METEOROID_STRENGTH = 2;
 const MERGED_METEOROID_SPEED_MULTIPLIER = 2;
-const METEOROID_TRAIL_SECONDS = 0.8;
 const METEOROID_COLOUR = "255, 73, 85";
 const MAX_MOONS = 3;
 const OUTER_RING_RADIUS_SCALE = 2.05;
@@ -88,10 +88,10 @@ const planetColours = [
 ];
 // Compressed disk evolution for the experience, not real astronomical timescales.
 const DISK_CLEARING_START_SECONDS = 30;
-const PLANET_COLOUR_REPORT_SECONDS = 50;
-const DUST_CLEARING_REPORT_SECONDS = 90;
-const DISK_CLEARING_END_SECONDS = 120;
-const LAST_DUST_DEPARTURE_START_SECONDS = 100;
+const PLANET_COLOUR_REPORT_SECONDS = 30;
+const DUST_CLEARING_REPORT_SECONDS = 60;
+const DISK_CLEARING_END_SECONDS = 90;
+const LAST_DUST_DEPARTURE_START_SECONDS = DISK_CLEARING_END_SECONDS - 20;
 
 let dustParticles = [];
 let seeds = [];
@@ -131,7 +131,7 @@ function setup() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && isPlaying) pauseOrbit();
   });
-  describe(`A Sun-like star born from a dust-rich cloud. Its mass is the same as the Sun's. Each run starts with the maximum dust setting for the current screen size. Each reset creates between ${MIN_SEEDS} and ${MAX_SEEDS} seeds with orbit sizes spread across a wide band and slightly oval, differently oriented paths. Some paths can cross, but collisions are not forced. Press Play to reveal the finite dust supply and seeds, which initially look like the other particles. Each seed gently attracts nearby dust and grows by collecting dust that touches it. The size it reaches when the dust clears becomes its base size. Their pull on dust strengthens with growth but is capped. Seeds gravitationally affect each other's orbits using masses based on collected material, while the star stays fixed. Seeds merge when their visible edges touch and combine mass. Between residents, the planet with more protection survives, counting moons, rings, the size boost, the life glow, and laser defense. If both have equal protection, either can survive. Size decides only when neither has protection. From thirty seconds, leftover dust gradually drifts outward and off the screen at staggered times. All dust is gone by two minutes. After the dust clears, comets arrive automatically from the edges. Meteoroids start arriving thirty seconds after the first comet enters the screen. Up to ${MAX_COMETS} comets and ${MAX_METEOROIDS} meteoroids can be active at once. Comets are icy blue with fading blue trails. They have the same width as a regular meteoroid, are half transparent, and move more slowly as they pass through the inner system. When a comet and a resident touch, the resident absorbs the comet and keeps its orbit at contact. Two comets merge into one comet on contact. Mergers let a resident planet gain or restore three moons, rings, and a size boost, one layer at a time. After thirty seconds of active playback with the size boost, the planet gains a pulsing glow in its own colour to show that life has begun. Losing the glow restarts the wait if the size boost is still there. Meteoroids have small red bodies and red trails. Two regular meteoroids merge into one meteoroid twice the normal width and twice their average speed at contact. If a big meteoroid hits another meteoroid, one big meteoroid continues unchanged and the other disappears. A regular meteoroid takes one life and a merged meteoroid takes up to two. After thirty more seconds with the glow, a planet can fire shots in its own colour at nearby meteoroids and resident planets. A shot destroys a meteoroid or a comet in its path, removes one layer from a protected planet, or destroys one with no protection. Meteoroid impacts remove laser defense first, then the glow, the size boost, the rings, the moons, and finally the planet. Destroyed planets fade out. Contact with the star removes the meteoroid. Reset starts fresh. Visible sizes, dust attraction, clearing motion, and time are exaggerated.`);
+  describe(`A Sun-like star born from a dust-rich cloud. Its mass is the same as the Sun's. Each run starts with the maximum dust setting for the current screen size. Each reset creates between ${MIN_SEEDS} and ${MAX_SEEDS} seeds with orbit sizes spread across a wide band and slightly oval, differently oriented paths. Some paths can cross, but collisions are not forced. Press Play to reveal the finite dust supply and seeds, which initially look like the other particles. Each seed gently attracts nearby dust and grows by collecting dust that touches it. The size it reaches when the dust clears becomes its base size. Their pull on dust strengthens with growth but is capped. Seeds gravitationally affect each other's orbits using masses based on collected material, while the star stays fixed. Seeds merge when their visible edges touch and combine mass. Between residents, the planet with more protection survives, counting moons, rings, the size boost, the life glow, and laser defense. If both have equal protection, either can survive. Size decides only when neither has protection. From thirty seconds, leftover dust gradually drifts outward and off the screen at staggered times. All dust is gone by ${DISK_CLEARING_END_SECONDS} seconds. After the dust clears, comets arrive automatically from the edges. Meteoroids start arriving thirty seconds after the first comet enters the screen. Up to ${MAX_COMETS} comets and ${MAX_METEOROIDS} meteoroids can be active at once. Comets are icy blue with fading blue trails. They have the same width as a regular meteoroid, are rendered at ${Math.round(COMET_OPACITY * 100)}% opacity, and move more slowly as they pass through the inner system. When a comet and a resident touch, the resident absorbs the comet and keeps its orbit at contact. Two comets merge into one comet on contact. Mergers let a resident planet gain or restore three moons, rings, and a size boost, one layer at a time. After thirty seconds of active playback with the size boost, the planet gains a pulsing glow in its own colour to show that life has begun. Losing the glow restarts the wait if the size boost is still there. Meteoroids have small red bodies and red trails. Two regular meteoroids merge into one meteoroid twice the normal width and twice their average speed at contact. If a big meteoroid hits another meteoroid, one big meteoroid continues unchanged and the other disappears. A regular meteoroid takes one life and a merged meteoroid takes up to two. After thirty more seconds with the glow, a planet can fire shots in its own colour at nearby meteoroids and resident planets. A shot destroys a meteoroid or a comet in its path, removes one layer from a protected planet, or destroys one with no protection. Meteoroid impacts remove laser defense first, then the glow, the size boost, the rings, the moons, and finally the planet. Destroyed planets fade out. Contact with the star removes the meteoroid. Reset starts fresh. Visible sizes, dust attraction, clearing motion, and time are exaggerated.`);
   resetOrbit();
 }
 
@@ -344,18 +344,16 @@ function updateVisitors(view, { allowArrivals }) {
   }
   for (const meteoroid of meteoroids) {
     if (meteoroid.active) retireOffscreenVisitor(meteoroid, meteoroid.position, getMeteoroidRadius(meteoroid), view);
-    meteoroid.trail = meteoroid.trail.filter(point => diskAgeSeconds - point.time < METEOROID_TRAIL_SECONDS);
+    meteoroid.trail = meteoroid.trail.filter(point => diskAgeSeconds - point.time < VISITOR_TRAIL_SECONDS);
   }
   comets = comets.filter(body => body.active);
   if (cometTrail.length) {
-    cometTrail = cometTrail.filter(point => diskAgeSeconds - point.time < COMET_TRAIL_SECONDS);
+    cometTrail = cometTrail.filter(point => diskAgeSeconds - point.time < VISITOR_TRAIL_SECONDS);
   }
   meteoroids = meteoroids.filter(meteoroid => meteoroid.active || meteoroid.trail.length > 0);
   if (!allowArrivals || !isPlaying || diskAgeSeconds < DISK_CLEARING_END_SECONDS || dustParticles.length > 0) return;
 
-  if (!systemReporter.hasSeenIntro("comets") && comets.filter(body => body.visibleOnScreen).length >= 2) {
-    systemReporter.intro("comets");
-  }
+  systemReporter.intro("comets");
   if (!systemReporter.hasSeenIntro("meteoroids")
     && meteoroids.filter(meteoroid => meteoroid.active && meteoroid.visibleOnScreen).length >= 2) {
     systemReporter.intro("meteoroids");
@@ -1063,9 +1061,9 @@ function createDustCloud(view) {
 function drawCometTrails(context, { x, y, pixelsPerAU }) {
   const colour = COMET_COLOUR.join(",");
   for (const point of cometTrail) {
-    const remaining = 1 - (diskAgeSeconds - point.time) / COMET_TRAIL_SECONDS;
+    const remaining = 1 - (diskAgeSeconds - point.time) / VISITOR_TRAIL_SECONDS;
     if (remaining <= 0) continue;
-    context.fillStyle = `rgba(${colour}, ${COMET_OPACITY * 0.38 * remaining ** 2})`;
+    context.fillStyle = `rgba(${colour}, ${COMET_OPACITY * 0.38 * remaining ** VISITOR_TRAIL_FADE_POWER})`;
     context.beginPath();
     context.arc(x + point.x * pixelsPerAU, y + point.y * pixelsPerAU,
       VISITOR_CORE_RADIUS * remaining, 0, Math.PI * 2);
@@ -1076,8 +1074,8 @@ function drawCometTrails(context, { x, y, pixelsPerAU }) {
 function drawMeteoroids(context, x, y, pixelsPerAU) {
   for (const meteoroid of meteoroids) {
     for (const point of meteoroid.trail) {
-      const remaining = 1 - (diskAgeSeconds - point.time) / METEOROID_TRAIL_SECONDS;
-      context.fillStyle = `rgba(${METEOROID_COLOUR}, ${0.6 * remaining ** 2})`;
+      const remaining = 1 - (diskAgeSeconds - point.time) / VISITOR_TRAIL_SECONDS;
+      context.fillStyle = `rgba(${METEOROID_COLOUR}, ${0.6 * remaining ** VISITOR_TRAIL_FADE_POWER})`;
       context.beginPath();
       context.arc(x + point.x * pixelsPerAU, y + point.y * pixelsPerAU,
         point.radius * remaining, 0, Math.PI * 2);
@@ -1152,7 +1150,7 @@ function drawPlanetLifeGlow(context, x, y, radius, colour, opacity, startedAt) {
   if (radius <= 0 || opacity <= 0) return;
   const phase = (diskAgeSeconds - startedAt) / PLANET_LIFE_PULSE_SECONDS * TWO_PI;
   const pulse = (1 - Math.cos(phase)) / 2;
-  const haloRadius = radius * (1.8 + 0.55 * pulse);
+  const haloRadius = radius * (2.5 + 0.8 * pulse);
   const glow = context.createRadialGradient(x, y, radius * 0.7, x, y, haloRadius);
   const rgb = colour.join(",");
   glow.addColorStop(0, `rgba(${rgb}, ${opacity * (0.24 + 0.46 * pulse)})`);
