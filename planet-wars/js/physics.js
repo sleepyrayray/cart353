@@ -1,38 +1,34 @@
 // Ray Hernaez
 
-// Distances use AU, masses use Sun masses, and time uses years.
-// G = 4π² makes a small body at 1 AU orbit a 1-Sun-mass star in about a year.
+// Measure distance in Earth-to-Sun distances, mass in Suns, and time in years
+// Set gravity so a small planet at Earth's distance takes about a year to orbit
 const gravityConstant = 4 * Math.PI ** 2;
 const physicsStepYears = 1 / 480;
 const simulatedYearsPerSecond = 1 / 8;
 
-// NASA Sun/Earth mass ratio: https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html
+// Convert a mass measured in Earths to one measured in Suns
 const earthMassInSolarMasses = 1 / 332900;
-// Model resolution: one material bundle is 0.01 Earth masses, not one literal grain.
-// Four starting units = 0.04 Earth masses; 100 full bundles add one Earth mass.
+// Each dust dot stands for a bundle of material, not a single grain
 const earthMassesPerMaterialUnit = 0.01;
-// Numerical softening in AU, independent of the exaggerated drawing radii.
-// https://rebound.hanno-rein.de/simulation/variables/#gravity
+// Keep the pull from spiking when two bodies get very close
 const planetGravitySoftening = 0.01;
 const planetGravitySubsteps = 4;
-// Stylized one-way pull so flybys are visible at the simulation's display scale.
+// Give meteoroids a stronger pull from planets so their paths visibly bend
 const meteoroidFlybyGravityBoost = 300;
 
-// Convert collected material to a mass in solar units.
+// Convert collected material to a mass in solar units
 function getBodyMass(seed) {
-  // Use actual acquired material, never the eased visual size or colour milestone.
+  // Use what the body collected, not how big or colourful it looks
   return seed.material * earthMassesPerMaterialUnit * earthMassInSolarMasses;
 }
 
-// Calculate the Sun's pull and the pull from planets.
+// Calculate the Sun's pull and the pull from planets
 function getBodyAccelerations(bodies, starMass) {
   const accelerations = bodies.map(body => body.active
     ? getGravityAcceleration(body.position, starMass) : { x: 0, y: 0 });
-  // Comets still have mass for mergers, but they don't pull on other bodies.
+  // Comets still have mass for mergers, but they don't pull on other bodies
   const gravityMasses = bodies.map(body => body.isComet ? 0 : getBodyMass(body));
-  // Newton: F = G m1 m2 / r²; vector acceleration is G m_other Δr / |Δr|³.
-  // https://imagine.gsfc.nasa.gov/observatories/learning/swift/classroom/law_grav_guide.html
-  // Planets pull on each other; comets only receive that pull.
+  // Planets pull harder when they're closer, and comets feel that pull without pulling back
   for (let i = 0; i < bodies.length; i++) {
     if (!bodies[i].active) continue;
     for (let j = i + 1; j < bodies.length; j++) {
@@ -55,7 +51,7 @@ function getBodyAccelerations(bodies, starMass) {
   return accelerations;
 }
 
-// Check whether a body's path passes through the Sun.
+// Check whether a body's path passes through the Sun
 function crossesStellarSurface(startX, startY, position, surfaceRadius) {
   if (Math.hypot(startX, startY) <= surfaceRadius) return true;
   const dx = position.x - startX;
@@ -66,7 +62,7 @@ function crossesStellarSurface(startX, startY, position, surfaceRadius) {
   return Math.hypot(startX + closest * dx, startY + closest * dy) <= surfaceRadius;
 }
 
-// Find how the Sun and planets bend a meteoroid's path.
+// Find how the Sun and planets bend a meteoroid's path
 function getMeteoroidAcceleration(position, starMass, planets, positionKey) {
   const acceleration = getGravityAcceleration(position, starMass);
   for (const planet of planets) {
@@ -83,7 +79,7 @@ function getMeteoroidAcceleration(position, starMass, planets, positionKey) {
   return acceleration;
 }
 
-// Find when a moving point first touches a circle during a step.
+// Find when a moving point first touches a circle during a step
 function getCircleContactFraction(startX, startY, endX, endY, radius) {
   const dx = endX - startX;
   const dy = endY - startY;
@@ -97,7 +93,7 @@ function getCircleContactFraction(startX, startY, endX, endY, radius) {
   return fraction <= 1 ? fraction : Infinity;
 }
 
-// Move a meteoroid or stop it at its first impact.
+// Move a meteoroid or stop it at its first impact
 function stepMeteoroid(meteoroid, starMass, timeStep, starRadius, coreRadius, planets) {
   const start = meteoroid.position;
   const before = getMeteoroidAcceleration(start, starMass, planets, "start");
@@ -105,7 +101,7 @@ function stepMeteoroid(meteoroid, starMass, timeStep, starRadius, coreRadius, pl
     x: start.x + (meteoroid.velocity.x + before.x * timeStep / 2) * timeStep,
     y: start.y + (meteoroid.velocity.y + before.y * timeStep / 2) * timeStep,
   };
-  // Check the entire step, including the planet's motion, for the first impact.
+  // Check the entire step, including the planet's motion, for the first impact
   let fraction = getCircleContactFraction(start.x, start.y, end.x, end.y, starRadius + coreRadius);
   let hitPlanet = null;
   for (const planet of planets) {
@@ -130,19 +126,17 @@ function stepMeteoroid(meteoroid, starMass, timeStep, starRadius, coreRadius, pl
   return null;
 }
 
-// Transfer the mass and dust count, then remove the absorbed body.
+// Transfer the mass and dust count, then remove the absorbed body
 function absorbBody(survivor, absorbed) {
   survivor.material += absorbed.material;
   survivor.collected += absorbed.collected;
-  // Mergers transfer physical mass. Dust collection sets the display radius.
+  // Mergers transfer physical mass. Dust collection sets the display radius
   absorbed.active = false;
 }
 
-// Combine the two bodies' mass, position, and motion.
+// Combine the two bodies' mass, position, and motion
 function mergeBodies(survivor, absorbed, surfaceRadius) {
-  // Perfectly inelastic contact: conserve mass and linear momentum, not kinetic
-  // energy. Real impacts can fragment; this model always sticks the bodies together.
-  // https://rebound.hanno-rein.de/ipython_examples/User_Defined_Collision_Resolve/
+  // The bodies stick together, and the heavier one has more say in where they go
   const firstMass = getBodyMass(survivor);
   const secondMass = getBodyMass(absorbed);
   const totalMass = firstMass + secondMass;
@@ -153,11 +147,7 @@ function mergeBodies(survivor, absorbed, surfaceRadius) {
     survivor.velocity[axis] = (firstMass * survivor.velocity[axis]
       + secondMass * absorbed.velocity[axis]) / totalMass;
   }
-  // Our exaggerated contact radii can span a chord through the drawn star.
-  // Recentring must not falsely count as a body travelling into that star.
-  // In this visual-model edge case, keep the survivor's contact position.
-  // Mass and momentum still combine normally; genuine surface crossings are
-  // handled by stepSeeds, not by this instantaneous merger position adjustment.
+  // If a merge would put the survivor inside the Sun, leave it where the two bodies touched
   const bothOutsideStar = Math.hypot(survivor.position.x, survivor.position.y) > surfaceRadius
     && Math.hypot(absorbed.position.x, absorbed.position.y) > surfaceRadius;
   const recenteringInsideStar = surfaceRadius > 0 && bothOutsideStar
@@ -169,10 +159,9 @@ function mergeBodies(survivor, absorbed, surfaceRadius) {
   absorbBody(survivor, absorbed);
 }
 
-// Move all planets and comets together in small steps.
+// Move all planets and comets together in small steps
 function stepOrbitingBodies(bodies, starMass, timeStep, surfaceRadius, resolveContacts, absorbPlanet) {
-  // Synchronized Velocity Verlet: calculate all forces before moving any body.
-  // Small substeps help close encounters and check visible contact more frequently.
+  // Check gravity before and after moving, and take small steps so close passes aren't missed
   const substep = timeStep / planetGravitySubsteps;
   resolveContacts();
   for (let step = 0; step < planetGravitySubsteps; step++) {
@@ -187,11 +176,11 @@ function stepOrbitingBodies(bodies, starMass, timeStep, surfaceRadius, resolveCo
       if (!body.active) continue;
       const startX = body.position.x;
       const startY = body.position.y;
-      // Comets take shorter motion steps so they move more slowly even near the star.
+      // Comets take shorter motion steps so they move more slowly even near the star
       const bodyStep = substep * (body.motionRate ?? 1);
       body.position.x += body.velocity.x * bodyStep + 0.5 * before[i].x * bodyStep ** 2;
       body.position.y += body.velocity.y * bodyStep + 0.5 * before[i].y * bodyStep ** 2;
-      // Preserve existing absorption at the fixed star.
+      // Remove the body if it crosses into the Sun
       if (crossesStellarSurface(startX, startY, body.position, surfaceRadius)) absorbPlanet(body);
     }
     const after = getBodyAccelerations(bodies, starMass);
@@ -202,18 +191,18 @@ function stepOrbitingBodies(bodies, starMass, timeStep, surfaceRadius, resolveCo
       body.velocity.x += 0.5 * (before[i].x + after[i].x) * bodyStep;
       body.velocity.y += 0.5 * (before[i].y + after[i].y) * bodyStep;
     }
-    // Merge after both velocity kicks, so momentum uses the same instant for all bodies.
+    // Finish updating both bodies' speeds before merging them
     resolveContacts();
   }
 }
 
-// Tuned for a visible transition, not measured gas density or real grain sizes.
+// Make the dust settle gradually, without modelling real gas or grain sizes
 const gasDragRate = 1.4;
 const gasDensityScale = 5;
-// Keep the gas slightly below circular orbital speed without excessive inward drift.
+// Keep the gas slightly below circular orbital speed without excessive inward drift
 const gasOrbitSpeed = 0.995;
 
-// Exaggerated seed attraction for this visual model, not a calibrated planet mass.
+// Exaggerated seed attraction for this visual model, not a calibrated planet mass
 const seedInitialPull = 0.08;
 const seedMaxPull = 0.4;
 const seedMaxAcceleration = 4;
@@ -221,19 +210,18 @@ const seedPullSoftening = 0.06;
 const dustGridCellSize = 1; // AU
 const noNearbySeeds = [];
 
-// Save a seed's settings in the grid cells it can affect.
+// Save a seed's settings in the grid cells it can affect
 function addSeedToDustGrid(grid, seed, radius, pixelsPerAu, maxDustRadius, materialRatio) {
   const growth = Math.max(0, materialRatio - 1);
   const amount = growth / (growth + 4);
   const pull = seedInitialPull + (seedMaxPull - seedInitialPull) * amount;
   const reach = 0.45 + 0.35 * amount;
-  // At twice the reach, the pull falls to exp(-16), about one ten-millionth.
+  // Skip the pull once the dust is too far away for it to matter
   const pullLimit = 2 * reach;
   const influence = Math.max(pullLimit, (radius + maxDustRadius) / pixelsPerAu);
   const { x, y } = seed.position;
   const entry = { seed, radius, pull, reach, pullLimitSquared: pullLimit ** 2 };
-  // List the seed in every cell its pull or contact can reach. A dust point only
-  // needs to look up its own cell, including when it is just across a boundary.
+  // List the seed in every square it can reach so we don't miss dust across a grid line
   const left = Math.floor((x - influence) / dustGridCellSize);
   const right = Math.floor((x + influence) / dustGridCellSize);
   const top = Math.floor((y - influence) / dustGridCellSize);
@@ -256,31 +244,29 @@ function addSeedToDustGrid(grid, seed, radius, pixelsPerAu, maxDustRadius, mater
   }
 }
 
-// Use the dust particle's grid cell to find seeds worth checking.
+// Use the dust particle's grid cell to find seeds worth checking
 function getNearbySeeds(grid, { x, y }) {
   const rows = grid.get(Math.floor(x / dustGridCellSize));
   if (!rows) return noNearbySeeds;
   return rows.get(Math.floor(y / dustGridCellSize)) ?? noNearbySeeds;
 }
 
-// Ease dust toward the motion of the surrounding gas.
+// Ease dust toward the motion of the surrounding gas
 function applyGasDrag(body, starMass, timeStep, gasAmount) {
   const distance = Math.max(0.000001, Math.hypot(body.position.x, body.position.y));
   const gasSpeed = gasOrbitSpeed * Math.sqrt(gravityConstant * starMass / distance);
-  // Canvas y points down, so this tangent rotates clockwise on screen.
+  // Canvas y points down, so this tangent rotates clockwise on screen
   const gasVelocityX = -body.position.y / distance * gasSpeed;
   const gasVelocityY = body.position.x / distance * gasSpeed;
-  // An assumed gas disk extends smoothly outward, with weaker drag farther away.
-  // Coupling stands for unresolved grain properties, not a force that steers by angle.
-  // Fine, tightly coupled dust follows gas more readily than weakly coupled solids.
+  // The gas has less effect farther out, and some grains follow it more easily than others
   const rate = gasDragRate * Math.exp(-distance / gasDensityScale) / body.size * body.dragCoupling * gasAmount;
-  // Exact relaxation for a locally fixed flow prevents overshooting its velocity.
+  // Nudge the dust toward the gas speed without going past it
   const blend = -Math.expm1(-rate * timeStep);
   body.velocity.x += (gasVelocityX - body.velocity.x) * blend;
   body.velocity.y += (gasVelocityY - body.velocity.y) * blend;
 }
 
-// Apply the Sun's pull and add nearby seed pull for dust.
+// Apply the Sun's pull and add nearby seed pull for dust
 function getGravityAcceleration(position, starMass, dustSeedGrid) {
   const distance = Math.max(0.000001, Math.hypot(position.x, position.y));
   const strength = -gravityConstant * starMass / distance ** 3;
@@ -301,10 +287,9 @@ function getGravityAcceleration(position, starMass, dustSeedGrid) {
   return acceleration;
 }
 
-// Move one dust particle using gravity and gas drag.
+// Move one dust particle using gravity and gas drag
 function stepDustParticle(body, starMass, timeStep, surfaceRadius, dustSeedGrid, gasAmount) {
-  // Split gas drag around the gravity step; gravity still uses Velocity Verlet.
-  // Gas is an assumed background flow, not a full fluid or N-body simulation.
+  // Give the dust a small push from the gas before and after gravity moves it
   const startX = body.position.x;
   const startY = body.position.y;
   if (Math.hypot(startX, startY) <= surfaceRadius) return false;
@@ -313,7 +298,7 @@ function stepDustParticle(body, starMass, timeStep, surfaceRadius, dustSeedGrid,
   body.position.x += body.velocity.x * timeStep + 0.5 * before.x * timeStep ** 2;
   body.position.y += body.velocity.y * timeStep + 0.5 * before.y * timeStep ** 2;
 
-  // Absorb surface crossings before evaluating gravity near the central singularity.
+  // Remove dust that crosses into the Sun before checking gravity again
   if (crossesStellarSurface(startX, startY, body.position, surfaceRadius)) return false;
 
   const after = getGravityAcceleration(body.position, starMass, dustSeedGrid);

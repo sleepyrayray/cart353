@@ -1,52 +1,52 @@
 // Ray Hernaez
 
-// The star stays fixed at one solar mass.
-const starMass = 1; // Solar masses.
+// The star stays fixed at one solar mass
+const starMass = 1; // Solar masses
 const starColour = [255, 239, 210];
 const starGlow = 0.2583;
 const starDisplayFactor = 0.3 + 0.7 * (1 / 6) ** 0.6;
 
-// Starting dust and planet sizes.
+// Starting dust and planet sizes
 const maxDustCount = 6750;
 const dustCountMultiplier = 6.75;
 const dustRevealSeconds = 1.2;
-const maxDustRadius = 1.5; // Pixels, including dust that flies past the system.
-// Shared display scale for the star and seeds, not a change to their masses.
+const maxDustRadius = 1.5; // Pixels, including dust that flies past the system
+// Shared display scale for the star and seeds, not a change to their masses
 const bodyVisualScale = 1.8;
 const cameraReferenceBodyScale = 1.5;
 const seedStartingMaterial = 4;
 const startingSeedRadius = 1.1;
 const dustGrowthScale = 1.15;
-// Display radius for one Earth mass, before the shared visual scale.
-// Deliberately enlarged for readability, not to scale with the star or distances.
+// Display radius for one Earth mass, before the shared visual scale
+// Deliberately enlarged for readability, not to scale with the star or distances
 const planetEarthMassRadius = 7.5;
 const seedGrowthSeconds = 1.6;
 const mergerAnimationSeconds = 1.1;
 const planetFadeSeconds = 0.8;
 const maxSeedToStarRatio = 0.5;
-// Planet protection and how long each upgrade takes.
+// Planet protection and how long each upgrade takes
 const planetSizeProtectionBonus = 0.20;
 const maxProtectedPlanetRatio = maxSeedToStarRatio * (1 + planetSizeProtectionBonus);
 const planetSizeTransitionSeconds = 1.2;
 const planetLifeWaitSeconds = 30;
 const planetLifePulseSeconds = 1.5;
 const planetLaserWaitSeconds = 30;
-// Laser settings for desktop and mobile.
+// Laser settings for desktop and mobile
 const laserRangePixels = 145;
 const laserSpeedPixelsPerSecond = 70;
 const laserMobileTravelFraction = 1 / 3;
-const compactPlaybackWidth = 520; // Matches the stacked controls layout in CSS.
+const compactPlaybackWidth = 520; // Matches the stacked controls layout in CSS
 const touchPointerQuery = window.matchMedia("(pointer: coarse)");
 const laserShotIntervalSeconds = 1.5;
 const laserShotLifetimeSeconds = 3;
 const laserShotFadeSeconds = 0.6;
 const laserShotRadius = 1.5;
 const seedColourThreshold = 3;
-// Keep the size transition independent from the earlier colour milestone.
+// Keep the size transition independent from the earlier colour milestone
 const seedGrowthMaterial = 7;
 const minSeeds = 15;
 const maxSeeds = 20;
-// Visitor limits, arrival times, and trail settings.
+// Visitor limits, arrival times, and trail settings
 const maxComets = 40;
 const maxMeteoroids = 5;
 const visitorArrivalInterval = [0.75, 1.5];
@@ -65,47 +65,47 @@ const meteoroidMotionRate = 1.2;
 const mergedMeteoroidStrength = 2;
 const mergedMeteoroidSpeedMultiplier = 2;
 const meteoroidColour = "255, 73, 85";
-// Moon limits and the shape of the starting orbits.
+// Moon limits and the shape of the starting orbits
 const maxMoons = 3;
 const outerRingRadiusScale = 2.05;
 const seedInnerOrbitFactor = 1.15;
 const seedOuterOrbitFactor = 5.2;
-// Stagger adjacent orbits around the star instead of lining them up at reset.
+// Stagger adjacent orbits around the star instead of lining them up at reset
 const seedPhaseStep = Math.PI * (3 - Math.sqrt(5));
-// Mild ovalness for variety, not a measured distribution of young planets.
+// Give the starting orbits a slightly oval shape for variety
 const seedMinEccentricity = 0.03;
 const seedMaxEccentricity = 0.18;
-// Saturated planet colours only, assigned without replacement in each system.
+// Give each planet a different bright colour
 const planetColours = [
-  [75, 154, 235], // blue
-  [237, 133, 57], // orange
-  [86, 182, 102], // green
-  [164, 101, 220], // purple
-  [226, 83, 93], // red
-  [46, 190, 165], // teal
-  [235, 188, 49], // gold
-  [224, 100, 171], // pink
-  [163, 194, 52], // lime
-  [193, 108, 51], // copper
-  [103, 102, 222], // indigo
-  [40, 188, 224], // cyan
-  [203, 58, 126], // raspberry
-  [39, 150, 92], // jade
-  [97, 189, 237], // sky blue
-  [116, 68, 188], // violet
-  [218, 209, 57], // lemon
-  [215, 105, 65], // terracotta
-  [73, 219, 193], // aqua
-  [174, 54, 80], // cranberry
+  [75, 154, 235],
+  [237, 133, 57],
+  [86, 182, 102],
+  [164, 101, 220],
+  [226, 83, 93],
+  [46, 190, 165],
+  [235, 188, 49],
+  [224, 100, 171],
+  [163, 194, 52],
+  [193, 108, 51],
+  [103, 102, 222],
+  [40, 188, 224],
+  [203, 58, 126],
+  [39, 150, 92],
+  [97, 189, 237],
+  [116, 68, 188],
+  [218, 209, 57],
+  [215, 105, 65],
+  [73, 219, 193],
+  [174, 54, 80],
 ];
-// Compressed disk evolution for the experience, not real astronomical timescales.
+// Timing for the dust phase and its messages
 const dustClearingStartSeconds = 30;
 const planetColourReportSeconds = 30;
 const dustClearingReportSeconds = 60;
 const dustClearingEndSeconds = 90;
 const lastDustDepartureStartSeconds = dustClearingEndSeconds - 20;
 
-// State for the current run. Orbiting bodies are planet seeds, planets, and comets.
+// State for the current run. Orbiting bodies are planet seeds, planets, and comets
 let dustParticles = [];
 let orbitingBodies = [];
 let comets = [];
@@ -124,7 +124,7 @@ let isFinished = false;
 let pendingPhysicsYears = 0;
 let lastFrameTimeMs = 0;
 
-// p5 calls this once to set up the canvas and controls.
+// p5 calls this once to set up the canvas and controls
 function setup() {
   const playArea = document.getElementById("playArea");
   const canvas = createCanvas(Math.max(1, playArea.clientWidth), Math.max(1, playArea.clientHeight));
@@ -135,7 +135,7 @@ function setup() {
   document.addEventListener("contextmenu", event => event.preventDefault());
   document.getElementById("playPauseButton").addEventListener("click", togglePlayback);
   document.getElementById("resetButton").addEventListener("click", resetSimulation);
-  // The canvas fills the space above the controls, even when the bar resizes.
+  // The canvas fills the space above the controls, even when the bar resizes
   new ResizeObserver(() => {
     const areaWidth = Math.max(1, playArea.clientWidth);
     const areaHeight = Math.max(1, playArea.clientHeight);
@@ -150,51 +150,16 @@ function setup() {
   resetSimulation();
 }
 
-// Describe the scene and rules for screen readers.
+// Give screen readers a quick overview of the simulation
 function describeSimulation() {
-  describe([
-    "A Sun-like star born from a dust-rich cloud.",
-    "Its mass is the same as the Sun's.",
-    "Each run starts with the maximum dust setting for the current screen size.",
-    `Each reset creates between ${minSeeds} and ${maxSeeds} seeds with orbit sizes spread across a wide band and slightly oval, differently oriented paths.`,
-    "Some paths can cross, but collisions are not forced.",
-    "Press Play to reveal the finite dust supply and seeds, which initially look like the other particles.",
-    "Each seed gently attracts nearby dust and grows by collecting dust that touches it.",
-    "The size it reaches when the dust clears becomes its base size.",
-    "Their pull on dust strengthens with growth but is capped.",
-    "Seeds gravitationally affect each other's orbits using masses based on collected material, while the star stays fixed.",
-    "Seeds merge when their visible edges touch and combine mass.",
-    "Between residents, the planet with more protection survives, counting moons, rings, the size boost, the life glow, and laser defense.",
-    "If both have equal protection, either can survive.",
-    "Size decides only when neither has protection.",
-    "From thirty seconds, leftover dust gradually drifts outward and off the screen at staggered times.",
-    `All dust is gone by ${dustClearingEndSeconds} seconds.`,
-    "After the dust clears, comets arrive automatically from the edges.",
-    "Meteoroids start arriving thirty seconds after the first comet enters the screen.",
-    "The Sun and planets can bend the visitors' paths, but comets and meteoroids do not pull on anything in return.",
-    `Up to ${maxComets} comets and ${maxMeteoroids} meteoroids can be active at once.`,
-    "Comets are icy blue with fading blue trails.",
-    `They have the same width as a regular meteoroid, are rendered at ${Math.round(cometOpacity * 100)}% opacity, and move more slowly as they pass through the inner system.`,
-    "When a comet and a resident touch, the resident absorbs the comet and keeps its orbit at contact.",
-    "Two comets merge into one comet on contact.",
-    "Mergers let a resident planet gain or restore three moons, rings, and a size boost, one layer at a time.",
-    "After thirty seconds of active playback with the size boost, the planet gains a pulsing glow in its own colour to show that life has begun.",
-    "Losing the glow restarts the wait if the size boost is still there.",
-    "Meteoroids have small red bodies and red trails.",
-    "Two regular meteoroids merge into one meteoroid twice the normal width and twice their average speed at contact.",
-    "If a big meteoroid hits another meteoroid, one big meteoroid continues unchanged and the other disappears.",
-    "A regular meteoroid takes one life and a merged meteoroid takes up to two.",
-    "After thirty more seconds with the glow, a planet can fire shots in its own colour at nearby meteoroids and resident planets.",
-    "A shot destroys a meteoroid or a comet in its path, removes one layer from a protected planet, or destroys one with no protection.",
-    "Meteoroid impacts remove laser defense first, then the glow, the size boost, the rings, the moons, and finally the planet.",
-    "Destroyed planets fade out.",
-    "Contact with the star removes the meteoroid.",
-    "Reset starts fresh.",
-    "Visible sizes, dust attraction, clearing motion, and time are exaggerated.",
-  ].join(" "));
+  describe(
+    "A Sun-like star sits in the middle of the screen. " +
+    "Press Play and dust circles the star and gathers into planets. " +
+    "After the dust clears, blue comets and red meteoroids fly in from the edges."
+  );
 }
 
-// Keep the play button and its label in sync.
+// Keep the play button and its label in sync
 function updatePlaybackControls() {
   const playback = document.getElementById("playPauseButton");
   const label = isPlaying ? "Pause" : "Play";
@@ -224,7 +189,7 @@ function pauseSimulation() {
   redraw();
 }
 
-// Clear the old run and start a new one in the paused state.
+// Clear the old run and start a new one in the paused state
 function resetSimulation() {
   isPlaying = false;
   isFinished = false;
@@ -239,7 +204,7 @@ function resetSimulation() {
   mergerAnimations = [];
   planetFades = [];
   const view = getSpaceView();
-  // Generate the complete material supply once. Nothing replenishes it mid-run.
+  // Generate the complete material supply once. Nothing replenishes it mid-run
   dustParticles = createDustCloud(view);
   elapsedSeconds = 0;
   updateElapsedTime();
@@ -249,8 +214,7 @@ function resetSimulation() {
   const availableColours = [...planetColours];
   orbitingBodies = [];
   for (let index = 0; index < seedCount; index++) {
-    // Give each starting orbit a similar share of the band area, so the more
-    // spacious outer part gets more planets than the crowded inner part.
+    // Give the seeds more room by spreading more of them toward the outside
     const fraction = index / (seedCount - 1);
     const innerSquared = view.innerSeedOrbit ** 2;
     const outerSquared = view.outerSeedOrbit ** 2;
@@ -261,8 +225,7 @@ function resetSimulation() {
     const anomaly = phase - orientation;
     const semiLatusRectum = semiMajorAxis * (1 - eccentricity ** 2);
     const distance = semiLatusRectum / (1 + eccentricity * Math.cos(anomaly));
-    // Choose a starting velocity for the oval orbit, then let gravity take over.
-    // https://orbital-mechanics.space/classical-orbital-elements/perifocal-frame.html
+    // Start each seed on an oval path, then let gravity take over
     const speedScale = Math.sqrt(gravityConstant * starMass / semiLatusRectum);
     const radialSpeed = speedScale * eccentricity * Math.sin(anomaly);
     const tangentialSpeed = speedScale * (1 + eccentricity * Math.cos(anomaly));
@@ -289,14 +252,14 @@ function resetSimulation() {
 }
 
 function getVisitorScreenBounds() {
-  // The canvas ends at the top of the controls bar.
+  // The canvas ends at the top of the controls bar
   return { left: 0, right: width, top: 0, bottom: height };
 }
 
-// Pick an off-screen starting point and the direction into the canvas.
+// Pick an off-screen starting point and the direction into the canvas
 function getVisitorEntryPoint(radius) {
   const { left, right, top, bottom } = getVisitorScreenBounds();
-  // Start with the entire disk hidden and only a two-pixel gap before it enters.
+  // Start with the entire disk hidden and only a two-pixel gap before it enters
   const offset = radius + visitorEdgeOffset;
   const cornerInset = Math.min(Math.max(24, radius * 2), (right - left) / 4, (bottom - top) / 4);
   const edge = Math.floor(random(4));
@@ -319,7 +282,7 @@ function getVisitorEntryPoint(radius) {
   };
 }
 
-// Set the visitor's starting position and flyby speed.
+// Set the visitor's starting position and flyby speed
 function getVisitorApproach(view, radius, activeBodies, {
   closestApproachRange = [0, 1.15],
   excessSpeedRange = [0.3, 0.7],
@@ -335,19 +298,16 @@ function getVisitorApproach(view, radius, activeBodies, {
   const systemRadius = Math.max(view.outerSeedOrbit,
     ...activeBodies.filter(body => !body.isComet)
       .map(body => Math.hypot(body.position.x, body.position.y)));
-  // Unbound Keplerian approach: choose an encounter distance, NOT a target planet.
-  // v² = v_infinity² + 2μ/r; h² = q² v_infinity² + 2μq.
-  // https://orbital-mechanics.space/the-orbit-equation/hyperbolic-trajectories.html
+  // Pick how close the visitor passes the Sun without aiming it at a planet
   const mu = gravityConstant * starMass;
-  // A viewport edge can be inside the outer orbits. Keep the planned closest
-  // approach inside the spawn radius so the visitor still starts moving inward.
+  // Keep the closest point inside the starting distance so the visitor heads inward
   const closestApproach = random(...closestApproachRange) * Math.min(systemRadius, approachRadius * 0.8);
   const excessSpeed = random(...excessSpeedRange) * Math.sqrt(mu / systemRadius);
   const angularMomentum = Math.sqrt((closestApproach * excessSpeed) ** 2 + 2 * mu * closestApproach);
   let tangentialSpeed = (random() < 0.5 ? -1 : 1) * angularMomentum / approachRadius;
   const inwardSpeed = -Math.sqrt(Math.max(0,
     excessSpeed ** 2 + 2 * mu / approachRadius - tangentialSpeed ** 2));
-  // Avoid a grazing launch that barely moves across the entry edge.
+  // Avoid a grazing launch that barely moves across the entry edge
   const normalInwardSpeed = inwardSpeed * (radial.x * entry.inwardX + radial.y * entry.inwardY);
   const tangentNormal = -radial.y * entry.inwardX + radial.x * entry.inwardY;
   if (tangentialSpeed * tangentNormal < -normalInwardSpeed * 0.5) tangentialSpeed *= -1;
@@ -362,7 +322,7 @@ function getVisitorApproach(view, radius, activeBodies, {
   };
 }
 
-// Create a red meteoroid at the edge of the play area.
+// Create a red meteoroid at the edge of the play area
 function addMeteoroid(view) {
   const approach = getVisitorApproach(view, visitorCoreRadius, orbitingBodies.filter(seed => seed.active), {
     excessSpeedRange: meteoroidExcessSpeedRange,
@@ -375,9 +335,9 @@ function getMeteoroidRadius(meteoroid) {
   return visitorCoreRadius * meteoroid.strength;
 }
 
-// Create a blue comet and add it to the orbiting bodies.
+// Create a blue comet and add it to the orbiting bodies
 function addComet(view) {
-  // Give comets a mass for mergers and keep their drawn size fixed.
+  // Give comets a mass for mergers and keep their drawn size fixed
   const earthMasses = random(5, 30);
   const material = earthMasses / earthMassesPerMaterialUnit;
   const activeBodies = orbitingBodies.filter(body => body.active);
@@ -398,7 +358,7 @@ function addComet(view) {
   orbitingBodies = [...activeBodies, comet];
 }
 
-// Track when a visitor enters or leaves the play area.
+// Track when a visitor enters or leaves the play area
 function updateVisitorVisibility(body, position, radius, view) {
   const x = view.x + position.x * view.pixelsPerAu;
   const y = view.y + position.y * view.pixelsPerAu;
@@ -408,7 +368,7 @@ function updateVisitorVisibility(body, position, radius, view) {
   if (visible) body.hasEnteredScreen = true;
   const outside = x + radius < -visitorEdgeOffset || x - radius > width + visitorEdgeOffset
     || y + radius < -visitorEdgeOffset || y - radius > height + visitorEdgeOffset;
-  // A new arrival reserves a slot while crossing the tiny off-screen gap.
+  // A new arrival reserves a slot while crossing the tiny off-screen gap
   const movingAwayFromScreen = (x + radius < 0 && body.velocity.x < 0)
     || (x - radius > width && body.velocity.x > 0)
     || (y + radius < 0 && body.velocity.y < 0)
@@ -416,7 +376,7 @@ function updateVisitorVisibility(body, position, radius, view) {
   if (outside && (body.hasEnteredScreen || movingAwayFromScreen)) body.active = false;
 }
 
-// Clean up old trails and schedule new arrivals.
+// Clean up old trails and schedule new arrivals
 function updateVisitors(view, { allowArrivals }) {
   for (const body of comets) {
     updateVisitorVisibility(body, getBodyDrawPosition(body), getBodyRadius(body, view.radius), view);
@@ -433,7 +393,7 @@ function updateVisitors(view, { allowArrivals }) {
   if (!allowArrivals || !isPlaying || elapsedSeconds < dustClearingEndSeconds || dustParticles.length > 0) return;
 
   systemReporter.intro("comets");
-  if (!systemReporter.hasSeenIntro("meteoroids")
+  if (!systemReporter.hasScheduledIntro("meteoroids")
     && meteoroids.filter(meteoroid => meteoroid.active && meteoroid.visibleOnScreen).length >= 2) {
     systemReporter.intro("meteoroids");
   }
@@ -453,15 +413,15 @@ function updateVisitors(view, { allowArrivals }) {
 
 function recordCometTrails() {
   if (!comets.length || elapsedSeconds + 1e-9 < nextCometTrailAt) return;
-  // Keep blue trails separate from the comet bodies so they can fade after a merger.
-  // Sample at half the physics rate since up to 40 comets can be active at once.
+  // Keep blue trails separate from the comet bodies so they can fade after a merger
+  // Sample at half the physics rate since up to 40 comets can be active at once
   nextCometTrailAt = elapsedSeconds + cometTrailSampleSeconds;
   for (const comet of comets) {
     if (comet.active) cometTrail.push({ ...getBodyDrawPosition(comet), time: elapsedSeconds });
   }
 }
 
-// Move meteoroids, resolve impacts, and save trail points.
+// Move meteoroids, resolve impacts, and save trail points
 function advanceMeteoroids(view, surfaceRadius, planets) {
   const motions = [];
   for (const meteoroid of meteoroids) {
@@ -481,7 +441,7 @@ function advanceMeteoroids(view, surfaceRadius, planets) {
     for (let damage = 0; damage < meteoroid.strength; damage++) {
       if (!removePlanetProtection(seed)) {
         destroyBody(seed, view);
-        // Stop at destruction, even if the meteoroid had damage left over.
+        // Stop at destruction, even if the meteoroid had damage left over
         planets.splice(planets.indexOf(impact.planet), 1);
         break;
       }
@@ -492,7 +452,7 @@ function advanceMeteoroids(view, surfaceRadius, planets) {
   return motions;
 }
 
-// Combine meteoroids that touch during this step.
+// Combine meteoroids that touch during this step
 function mergeTouchingMeteoroids(motions, pixelsPerAu) {
   const contacts = [];
   for (let i = 0; i < motions.length; i++) {
@@ -505,21 +465,21 @@ function mergeTouchingMeteoroids(motions, pixelsPerAu) {
       if (fraction <= 1) contacts.push({ a, b, fraction });
     }
   }
-  // Resolve the earliest contacts first. Recheck altered paths on the next step.
+  // Resolve the earliest contacts first. Recheck altered paths on the next step
   contacts.sort((a, b) => a.fraction - b.fraction);
   const changedPaths = new Set();
   for (const { a, b } of contacts) {
     if (!a.active || !b.active || changedPaths.has(a) || changedPaths.has(b)) continue;
     const [survivor, absorbed] = a.strength >= b.strength ? [a, b] : [b, a];
     if (survivor.strength < mergedMeteoroidStrength) {
-      // Only two regular meteoroids combine paths. An existing big meteoroid stays unchanged.
+      // Only two regular meteoroids combine paths. An existing big meteoroid stays unchanged
       const firstSpeed = Math.hypot(survivor.velocity.x, survivor.velocity.y);
       const secondSpeed = Math.hypot(absorbed.velocity.x, absorbed.velocity.y);
       const speed = (firstSpeed + secondSpeed) / 2 * mergedMeteoroidSpeedMultiplier;
       const combinedX = survivor.velocity.x + absorbed.velocity.x;
       const combinedY = survivor.velocity.y + absorbed.velocity.y;
       const combinedSpeed = Math.hypot(combinedX, combinedY);
-      // Near head-on, keep the faster meteoroid's direction so they don't stall.
+      // Near head-on, keep the faster meteoroid's direction so they don't stall
       const fallback = firstSpeed >= secondSpeed ? survivor.velocity : absorbed.velocity;
       const angle = combinedSpeed > (firstSpeed + secondSpeed) * 0.05
         ? Math.atan2(combinedY, combinedX)
@@ -534,11 +494,11 @@ function mergeTouchingMeteoroids(motions, pixelsPerAu) {
       changedPaths.add(survivor);
       systemReporter.report("meteoroidMerger");
     }
-    absorbed.active = false; // Its existing trail fades normally.
+    absorbed.active = false; // Its existing trail fades normally
   }
 }
 
-// Find the nearest eligible target in range.
+// Find the nearest eligible target in range
 function findLaserThreat(shooter, origin, range) {
   let nearest = null;
   let closest = range * range;
@@ -562,12 +522,12 @@ function findLaserThreat(shooter, origin, range) {
   return nearest;
 }
 
-// Let ready planets fire when a threat is nearby.
+// Let ready planets fire when a threat is nearby
 function firePlanetLasers(view) {
   const playAreaSize = Math.min(width, height);
   const range = Math.min(laserRangePixels, playAreaSize * 0.3) / view.pixelsPerAu;
   const isMobile = width <= compactPlaybackWidth || touchPointerQuery.matches;
-  // Keep the same lifetime and fade; on phones, travel a shorter distance in that time.
+  // Keep the same lifetime and fade; on phones, travel a shorter distance in that time
   let speedPixels = laserSpeedPixelsPerSecond;
   if (isMobile) {
     const travelLimitPixels = playAreaSize * laserMobileTravelFraction;
@@ -579,7 +539,7 @@ function firePlanetLasers(view) {
     const origin = getBodyDrawPosition(planet);
     const threat = findLaserThreat(planet, origin, range);
     if (!threat) continue;
-    // Lead moving targets a little. Once fired, the shot flies straight.
+    // Lead moving targets a little. Once fired, the shot flies straight
     const lead = Math.min(0.8, Math.hypot(threat.dx, threat.dy) / speed)
       * simulatedYearsPerSecond * threat.motionRate;
     const aimX = threat.dx + threat.velocity.x * lead;
@@ -597,7 +557,7 @@ function firePlanetLasers(view) {
       colour: getBodyAppearance(planet).colour.join(","),
       expiresAt: elapsedSeconds + laserShotLifetimeSeconds,
     });
-    // A fight needs actual shots aimed both ways, not just two nearby armed planets.
+    // A fight needs actual shots aimed both ways, not just two nearby armed planets
     const target = threat.targetPlanet;
     if (target?.lastLaserTarget === planet
       && elapsedSeconds - target.lastLaserShotAt <= laserShotLifetimeSeconds) {
@@ -611,7 +571,7 @@ function firePlanetLasers(view) {
 
 function meteoroidThreatensPlanet(meteoroid, planet, view, surfaceRadius) {
   if (!planet.active) return false;
-  // Only report a save if a short projection puts the meteoroid on course for its shooter.
+  // Only report a save if a short projection puts the meteoroid on course for its shooter
   const origin = getBodyDrawPosition(planet);
   const lookahead = 2 * simulatedYearsPerSecond;
   const endX = meteoroid.position.x + meteoroid.velocity.x * meteoroid.motionRate * lookahead;
@@ -628,7 +588,7 @@ function meteoroidThreatensPlanet(meteoroid, planet, view, surfaceRadius) {
   return contact <= 1 && contact < starContact;
 }
 
-// Move shots and check what they hit before they fade.
+// Move shots and check what they hit before they fade
 function advanceLaserShots(view, surfaceRadius, planets, meteoroidMotions) {
   const dt = physicsStepYears / simulatedYearsPerSecond;
   const shotRadius = laserShotRadius / view.pixelsPerAu;
@@ -673,9 +633,9 @@ function advanceLaserShots(view, surfaceRadius, planets, meteoroidMotions) {
   });
 }
 
-// Run the physics in fixed steps between drawn frames.
+// Run the physics in fixed steps between drawn frames
 function updateSimulation(frameSeconds) {
-  // Fixed physics steps keep the orbits independent of drawing speed.
+  // Fixed physics steps keep the orbits independent of drawing speed
   pendingPhysicsYears += frameSeconds * simulatedYearsPerSecond;
   const view = getSpaceView();
   const surfaceRadius = view.radius / view.pixelsPerAu;
@@ -689,14 +649,14 @@ function updateSimulation(frameSeconds) {
         / (dustClearingEndSeconds - dustClearingStartSeconds)));
     const gasAmount = 1 - smoothProgress(clearing);
     const hasActiveMeteoroids = meteoroids.some(meteoroid => meteoroid.active);
-    const planetStarts = hasActiveMeteoroids || laserShots.length > 0
+    const bodyStartPositions = hasActiveMeteoroids || laserShots.length > 0
       ? orbitingBodies.filter(seed => seed.active).map(seed => ({ seed, start: { ...getBodyDrawPosition(seed) } }))
       : null;
-    // Planets pull on each other and on comets. The Sun stays fixed.
+    // Planets pull on each other and on comets. The Sun stays fixed
     stepOrbitingBodies(orbitingBodies, starMass, physicsStepYears, surfaceRadius,
       () => mergeTouchingBodies(view), seed => destroyBody(seed, view));
-    if (planetStarts) {
-      const planets = planetStarts.filter(({ seed }) => seed.active).map(({ seed, start }) => ({
+    if (bodyStartPositions) {
+      const planets = bodyStartPositions.filter(({ seed }) => seed.active).map(({ seed, start }) => ({
         seed, start, end: getBodyDrawPosition(seed), mass: getBodyMass(seed),
         radius: getBodyRadius(seed, view.radius) / view.pixelsPerAu,
       }));
@@ -704,7 +664,7 @@ function updateSimulation(frameSeconds) {
       if (laserShots.length > 0) advanceLaserShots(view, surfaceRadius, planets, meteoroidMotions);
     }
     const hasDust = dustParticles.some(particle => particle.remaining > 0);
-    // Seed positions and visible radii stay fixed until this tick's dust is done.
+    // Seed positions and visible radii stay fixed until this tick's dust is done
     const dustSeedGrid = hasDust ? new Map() : null;
     if (dustSeedGrid) {
       for (const seed of orbitingBodies) {
@@ -730,9 +690,9 @@ function updateSimulation(frameSeconds) {
       if (particle.remaining > 0) collectDust(particle, view.pixelsPerAu, dustSeedGrid);
     }
     // Ease toward dust collected by this planet. When the disk clears, the body
-    // stays at the size it reached during formation.
+    // stays at the size it reached during formation
     const growthBlend = -Math.expm1(-physicsStepYears / simulatedYearsPerSecond / seedGrowthSeconds);
-    // Colour is a visual milestone, not a scientific planet-formation threshold.
+    // Colour is a visual milestone, not a scientific planet-formation threshold
     const colourBlend = -Math.expm1(-physicsStepYears / simulatedYearsPerSecond / 2);
     for (const seed of orbitingBodies) {
       if (!seed.active || seed.isComet) continue;
@@ -749,24 +709,24 @@ function updateSimulation(frameSeconds) {
   updateElapsedTime();
 }
 
-// Display active simulation time as minutes and seconds.
+// Display active simulation time as minutes and seconds
 function updateElapsedTime() {
-  // Use the same active-playback clock as clearing; paused time is excluded.
+  // Use the same active-playback clock as clearing; paused time is excluded
   const seconds = Math.floor(elapsedSeconds);
   const elapsed = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const timer = document.getElementById("elapsedTime");
   if (timer.textContent !== elapsed) timer.textContent = elapsed;
 }
 
-// Ease an animation in and out using a value from 0 to 1.
+// Ease an animation in and out using a value from 0 to 1
 function smoothProgress(amount) {
   const progress = Math.max(0, Math.min(1, amount));
   return progress * progress * (3 - 2 * progress);
 }
 
-// Drift leftover dust outward until it leaves the scene.
+// Drift leftover dust outward until it leaves the scene
 function moveDepartingDust(particle, exitRadius) {
-  // Clear on loose outward arcs, with no slowdown or waypoints at the screen edges.
+  // Clear on loose outward arcs, with no slowdown or waypoints at the screen edges
   const exitDistance = exitRadius * particle.departureReach;
   if (!particle.departure) {
     const { x, y } = particle.position;
@@ -792,7 +752,7 @@ function moveDepartingDust(particle, exitRadius) {
 }
 
 function getDustHeatRadius(view) {
-  // A deliberately simplified heat zone, not a calculated sublimation temperature.
+  // Use a simple hot zone where dust gradually disappears
   return Math.max(view.radius / view.pixelsPerAu * 2, 0.12 * starMass ** 1.75);
 }
 
@@ -809,7 +769,7 @@ function setPlanetSizeProtection(seed, active) {
   seed.lifeReadyAt = active ? elapsedSeconds + planetLifeWaitSeconds : null;
 }
 
-// Give the planet its next layer of protection after a merge.
+// Give the planet its next layer of protection after a merge
 function addPlanetProtection(seed) {
   if (seed.isComet) return;
   seed.moons ??= [];
@@ -827,7 +787,7 @@ function addPlanetProtection(seed) {
   }
 }
 
-// Unlock the glow and lasers after the planet survives long enough.
+// Unlock the glow and lasers after the planet survives long enough
 function updatePlanetEvolution(seed) {
   if (seed.lifeReadyAt != null && elapsedSeconds >= seed.lifeReadyAt) {
     seed.lifeReadyAt = null;
@@ -843,7 +803,7 @@ function updatePlanetEvolution(seed) {
   }
 }
 
-// Take away the outermost layer first.
+// Take away the outermost layer first
 function removePlanetProtection(seed) {
   if (seed.laserDefense) {
     seed.laserDefense = false;
@@ -871,16 +831,15 @@ function getPlanetProtectionCount(seed) {
     + Number(Boolean(seed.laserDefense));
 }
 
-// Return the drawn radius used for display and contact checks.
+// Return the drawn radius used for display and contact checks
 function getBodyRadius(seed, starRadius) {
   if (seed.isComet) return visitorCoreRadius;
-  // Cube-root scaling is a simple common-density assumption, not a composition model.
-  // Give collected dust a small visual boost without changing its physical mass.
+  // Size planets as if they're made of similar stuff, with a small visual boost as they grow
   const acquired = Math.max(0, seed.visibleMaterial - seedStartingMaterial) * dustGrowthScale;
   const visibleEarthMasses = (seedStartingMaterial + acquired) * earthMassesPerMaterialUnit;
   const massRadius = planetEarthMassRadius * Math.cbrt(visibleEarthMasses) * bodyVisualScale;
   // Start the same size as a dust dot, then smoothly reveal the mass-based scale
-  // as it collects its first few bundles of dust.
+  // as it collects its first few bundles of dust
   const emergence = smoothProgress(acquired / seedGrowthMaterial);
   const grownRadius = startingSeedRadius + (massRadius - startingSeedRadius) * emergence;
   const radius = Math.min(grownRadius, starRadius * maxSeedToStarRatio);
@@ -888,7 +847,7 @@ function getBodyRadius(seed, starRadius) {
   return radius * (1 + planetSizeProtectionBonus * getPlanetSizeProtectionProgress(seed));
 }
 
-// Ease the visible position after a merger without moving its orbit.
+// Ease the visible position after a merger without moving its orbit
 function getBodyDrawPosition(seed) {
   const offset = seed.mergeDisplayOffset;
   if (!offset) return seed.position;
@@ -909,7 +868,7 @@ function getBodyAppearance(seed) {
   };
 }
 
-// Remove the body from play and keep a copy to fade out.
+// Remove the body from play and keep a copy to fade out
 function destroyBody(seed, view) {
   planetFades.push({
     position: { ...getBodyDrawPosition(seed) },
@@ -924,7 +883,7 @@ function destroyBody(seed, view) {
 }
 
 function drawMergerAnimations(context, view, dustOpacity) {
-  // Merger remnants are visual only; they no longer affect gravity or dust collection.
+  // Merger remnants are visual only; they no longer affect gravity or dust collection
   mergerAnimations = mergerAnimations.filter(animation => animation.target.active
     && elapsedSeconds - animation.startedAt < mergerAnimationSeconds);
   for (const animation of mergerAnimations) {
@@ -943,7 +902,7 @@ function drawMergerAnimations(context, view, dustOpacity) {
   }
 }
 
-// Choose which body survives a collision.
+// Choose which body survives a collision
 function firstBodySurvives(first, second, firstRadius, secondRadius) {
   if (first.isComet && second.isComet) return first.material >= second.material;
   if (first.isComet || second.isComet) return !first.isComet;
@@ -954,10 +913,10 @@ function firstBodySurvives(first, second, firstRadius, secondRadius) {
   return firstProtection === 0 ? firstRadius >= secondRadius : random() < 0.5;
 }
 
-// Find touching planets and comets and resolve each merger.
+// Find touching planets and comets and resolve each merger
 function mergeTouchingBodies(view) {
-  // Contact uses the drawn edges, not the larger dust-attraction reach.
-  // Restart after a merge: the new centre of mass might touch a third body.
+  // Contact uses the drawn edges, not the larger dust-attraction reach
+  // Restart after a merge: the new centre of mass might touch a third body
   let merged;
   do {
     merged = false;
@@ -980,12 +939,12 @@ function mergeTouchingBodies(view) {
         const absorbedPosition = { ...getBodyDrawPosition(absorbed) };
         const absorbedAppearance = getBodyAppearance(absorbed);
         if (absorbed.isComet && !survivor.isComet) {
-          // Feeding a resident transfers material while keeping its orbit at contact.
+          // Feeding a resident transfers material while keeping its orbit at contact
           absorbBody(survivor, absorbed);
         } else {
           const survivorPosition = { ...getBodyDrawPosition(survivor) };
           mergeBodies(survivor, absorbed, view.radius / view.pixelsPerAu);
-          // Ease the survivor's display position after physical recentering.
+          // Ease the survivor's display position after physical recentering
           survivor.mergeDisplayOffset = {
             x: survivorPosition.x - survivor.position.x,
             y: survivorPosition.y - survivor.position.y,
@@ -999,7 +958,7 @@ function mergeTouchingBodies(view) {
           if (bothResidents) systemReporter.report("planetMerger");
           if (protection) systemReporter.report(protection);
         }
-        // Retarget ongoing absorptions if their host is itself eaten in a chain.
+        // Retarget ongoing absorptions if their host is itself eaten in a chain
         for (const animation of mergerAnimations) {
           if (animation.target === absorbed) animation.target = survivor;
         }
@@ -1023,11 +982,11 @@ function mergeTouchingBodies(view) {
   } while (merged);
 }
 
-// Transfer dust only when it touches a seed.
+// Transfer dust only when it touches a seed
 function collectDust(particle, pixelsPerAu, dustSeedGrid) {
-  // Contact uses exactly the radii drawn on screen, converted to world units.
-  // Each dot is one material bundle; heat loss reduces what it can contribute.
-  // If contacts overlap, choose the closest seed instead of favouring array order.
+  // Contact uses exactly the radii drawn on screen, converted to world units
+  // Each dot is one material bundle; heat loss reduces what it can contribute
+  // If contacts overlap, choose the closest seed instead of favouring array order
   let collector = null;
   let closest = Infinity;
   for (const { seed, radius } of getNearbySeeds(dustSeedGrid, particle.position)) {
@@ -1041,22 +1000,21 @@ function collectDust(particle, pixelsPerAu, dustSeedGrid) {
     }
   }
   if (!collector) return;
-  // Heat loss reduces the material contributed. Collection doesn't change the seed's velocity.
+  // Heat loss reduces the material contributed. Collection doesn't change the seed's velocity
   collector.material += particle.remaining;
   collector.dustMaterial += particle.remaining;
   collector.collected++;
   particle.remaining = 0;
 }
 
-// Fit and centre the simulation in the canvas above the controls.
+// Fit and centre the simulation in the canvas above the controls
 function getSpaceView() {
-  // Centre the system in the canvas above the console.
   const availableSpace = Math.min(width, height);
   const basePixelsPerAU = Math.max(12, Math.min(112, availableSpace * 0.144));
   const baseRadius = Math.min(100, availableSpace * 0.16) * starDisplayFactor / 2.5 * bodyVisualScale;
   const heatRadius = Math.max(baseRadius / basePixelsPerAU * 2, 0.12 * starMass ** 1.75);
   const seedOrbitBase = Math.max(1.3, heatRadius * 1.25 + 0.15);
-  // Use a fixed framing reference to leave room for the outer orbits.
+  // Use a fixed framing reference to leave room for the outer orbits
   const cameraReferenceMass = 5;
   const maxBaseRadius = Math.min(100, availableSpace * 0.16) / 2.5 * cameraReferenceBodyScale;
   const maxHeatRadius = Math.max(maxBaseRadius / basePixelsPerAU * 2, 0.12 * cameraReferenceMass ** 1.75);
@@ -1066,7 +1024,7 @@ function getSpaceView() {
   const pixelsPerAu = Math.max(1, Math.min(basePixelsPerAU, availableSpace * 0.4 / cameraReferenceOrbit));
   const radius = baseRadius * pixelsPerAu / basePixelsPerAU;
   // Use the free area up to the edge, reserving room for the oval's farthest
-  // point and a fully grown planet. Keep a usable band in very small views.
+  // point and a fully grown planet. Keep a usable band in very small views
   const visibleOrbitLimit = (availableSpace * 0.5 - radius * maxSeedToStarRatio - 4)
     / (pixelsPerAu * (1 + seedMaxEccentricity));
   const outerSeedOrbit = Math.min(seedOrbitBase * seedOuterOrbitFactor,
@@ -1081,13 +1039,13 @@ function getSpaceView() {
   };
 }
 
-// Give one dust particle its starting size, direction, and speed.
+// Give one dust particle its starting size, direction, and speed
 function createDustParticle(position) {
   const distance = Math.hypot(position.x, position.y);
   const angle = Math.atan2(position.y, position.x);
   const circularSpeed = Math.sqrt(gravityConstant * starMass / distance);
-  // A rotating disk should mostly share a direction, even before it settles.
-  // These population fractions are design choices, not measured disk statistics.
+  // A rotating disk should mostly share a direction, even before it settles
+  // These population fractions are design choices, not measured disk statistics
   const passingChance = 0.025 + 0.015 * (1 - Math.exp(-distance / 5));
   const population = random();
   const passing = population < passingChance;
@@ -1098,15 +1056,13 @@ function createDustParticle(position) {
   let dragCoupling = random(1, 3);
   let size = random(0.7, maxDustRadius);
   if (passing) {
-    // Fast, weakly coupled material can leave instead of being forced into orbit.
-    // A small flyby population has varied directions, not an outward-only bias.
+    // A few fast grains pass through in different directions and can escape
     direction = random(TWO_PI);
     speed = circularSpeed * random(1.5, 1.8);
     dragCoupling = random(0.05, 0.25);
     size = random(1.1, maxDustRadius);
   } else if (counterclockwise) {
-    // Rare fine grains respond quickly enough to gas to have a chance to turn.
-    // They can still lose angular momentum and fall inward; survival is not forced.
+    // A few grains start backwards and may turn with the gas or fall into the Sun
     direction = angle - HALF_PI + random(-0.2, 0.2);
     speed = circularSpeed * random(0.7, 0.95);
     dragCoupling = random(25, 50);
@@ -1114,9 +1070,7 @@ function createDustParticle(position) {
   }
   let velocity = { x: Math.cos(direction) * speed, y: Math.sin(direction) * speed };
   if (unsettled) {
-    // A positive clockwise component and modest radial motion keep initial energy
-    // below escape energy, without sending most grains straight toward the star.
-    // These begin on mildly eccentric bound paths; drag can gradually settle them.
+    // Start these grains on slightly oval paths so they can settle into the disk
     const tangentialSpeed = circularSpeed * random(0.94, 1.04);
     const radialSpeed = circularSpeed * random(-0.2, 0.2);
     velocity = {
@@ -1125,7 +1079,7 @@ function createDustParticle(position) {
     };
     dragCoupling = random(3, 8);
   }
-  // Stagger both ends of the outward drift so the disk never moves as one sheet.
+  // Stagger both ends of the outward drift so the disk never moves as one sheet
   const departureStart = random(dustClearingStartSeconds, lastDustDepartureStartSeconds);
   const departureEnd = random(Math.max(60, departureStart + 18), dustClearingEndSeconds);
   return {
@@ -1142,7 +1096,7 @@ function createDustParticle(position) {
   };
 }
 
-// Scatter dust across the canvas and a little beyond it.
+// Scatter dust across the canvas and a little beyond it
 function createDustCloud(view) {
   const padding = Math.max(width, height) * 0.5;
   const bounds = {
@@ -1152,7 +1106,7 @@ function createDustCloud(view) {
     bottom: (height + padding - view.y) / view.pixelsPerAu,
   };
   const dustDensity = view.pixelsPerAu ** 2 / 1300;
-  // Scale the initial dust supply by sampling area, up to the particle cap.
+  // Scale the initial dust supply by sampling area, up to the particle cap
   const referenceCount = Math.min(1000,
     (bounds.right - bounds.left) * (bounds.bottom - bounds.top) * dustDensity);
   const count = Math.min(maxDustCount,
@@ -1160,14 +1114,14 @@ function createDustCloud(view) {
   const particles = [];
   for (let i = 0; i < count; i++) {
     const position = { x: random(bounds.left, bounds.right), y: random(bounds.top, bounds.bottom) };
-    // No solid dust starts inside the exaggerated stellar surface.
+    // No solid dust starts inside the exaggerated stellar surface
     if (Math.hypot(position.x, position.y) <= view.radius / view.pixelsPerAu) continue;
     particles.push(createDustParticle(position));
   }
   return particles;
 }
 
-// Draw old comet positions as smaller, fainter dots.
+// Draw old comet positions as smaller, fainter dots
 function drawCometTrails(context, { x, y, pixelsPerAu }) {
   const colour = cometColour.join(",");
   for (const point of cometTrail) {
@@ -1201,7 +1155,7 @@ function drawMeteoroids(context, x, y, pixelsPerAu) {
   }
 }
 
-// Draw each laser and fade it near the end of its flight.
+// Draw each laser and fade it near the end of its flight
 function drawLaserShots(context, view) {
   if (!laserShots.length) return;
   context.save();
@@ -1224,7 +1178,7 @@ function drawMoons(context, moons, x, y, planetRadius, hasRings, opacity) {
   if (!moons?.length) return;
   context.fillStyle = `rgba(168, 173, 184, ${opacity})`;
   const radius = Math.min(2, Math.max(0.8, planetRadius * 0.25));
-  // Leave room for the outer ring's stroke and the moon's full disk.
+  // Leave room for the outer ring's stroke and the moon's full disk
   const firstOrbit = hasRings
     ? Math.max(planetRadius + 5, planetRadius * (outerRingRadiusScale + 0.05) + radius + 2)
     : planetRadius + 5;
@@ -1238,7 +1192,7 @@ function drawMoons(context, moons, x, y, planetRadius, hasRings, opacity) {
 }
 
 function drawRingHalf(context, x, y, planetRadius, front, opacity) {
-  // The planet disk covers the back half. Draw the front half over the disk.
+  // The planet disk covers the back half. Draw the front half over the disk
   const startAngle = front ? 0 : Math.PI;
   const endAngle = startAngle + Math.PI;
   const tilt = -Math.PI / 8;
@@ -1270,7 +1224,7 @@ function drawPlanetLifeGlow(context, x, y, radius, colour, opacity, startedAt) {
   context.fillRect(x - haloRadius, y - haloRadius, haloRadius * 2, haloRadius * 2);
 }
 
-// Draw the glow, rings, planet, and moons in order.
+// Draw the glow, rings, planet, and moons in order
 function drawPlanetBody(context, x, y, radius, appearance, planet, visibility) {
   const opacity = appearance.opacity * visibility;
   if (planet.lifeStartedAt != null) {
@@ -1300,7 +1254,7 @@ function drawStar(context, { x, y, radius }) {
   const rgb = starColour;
   const brightness = starGlow;
 
-  // Draw a soft halo around the star.
+  // Draw a soft halo around the star
   const glow = context.createRadialGradient(x, y, radius * 0.5, x, y, radius * 3);
   glow.addColorStop(0, `rgba(${rgb.join(",")}, ${brightness})`);
   glow.addColorStop(0.4, `rgba(${rgb.join(",")}, ${brightness * 0.3})`);
@@ -1318,7 +1272,7 @@ function drawStar(context, { x, y, radius }) {
   context.fill();
 }
 
-// Draw dust and orbiting objects under the Sun.
+// Draw dust and orbiting objects under the Sun
 function drawSpaceBodies(context, view, dustOpacity) {
   const { x, y, radius, pixelsPerAu } = view;
   for (const particle of dustParticles) {
@@ -1331,7 +1285,7 @@ function drawSpaceBodies(context, view, dustOpacity) {
     context.arc(particleX, particleY, particle.size, 0, Math.PI * 2);
     context.fill();
   }
-  // Draw the smaller remnants underneath the survivors, so they slide into the disk.
+  // Draw the smaller remnants underneath the survivors, so they slide into the disk
   drawCometTrails(context, view);
   drawMergerAnimations(context, view, dustOpacity);
   drawPlanetFades(context, view, dustOpacity);
@@ -1349,7 +1303,7 @@ function drawSpaceBodies(context, view, dustOpacity) {
       seed.entering = seedX - seedRadius < left || seedX + seedRadius > right
         || seedY - seedRadius < top || seedY + seedRadius > bottom;
       if (seed.entering) {
-        // Reveal only the part that has crossed into the simulation area.
+        // Reveal only the part that has crossed into the simulation area
         context.save();
         context.beginPath();
         context.rect(left, top, right - left, bottom - top);
@@ -1361,15 +1315,15 @@ function drawSpaceBodies(context, view, dustOpacity) {
   }
 }
 
-// Queue messages when enough colourful planets are visible.
+// Queue messages when enough colourful planets are visible
 function reportFormationMessages(view) {
-  const first = !systemReporter.hasSeenIntro("firstPlanets");
+  const first = !systemReporter.hasScheduledIntro("firstPlanets");
   const colours = elapsedSeconds >= planetColourReportSeconds
     && dustParticles.length > 0
-    && !systemReporter.hasSeenIntro("planetColours");
+    && !systemReporter.hasScheduledIntro("planetColours");
   const clearing = elapsedSeconds >= dustClearingReportSeconds
     && elapsedSeconds < dustClearingEndSeconds
-    && !systemReporter.hasSeenIntro("dustClearing");
+    && !systemReporter.hasScheduledIntro("dustClearing");
   if (!first && !colours && !clearing) return;
   const visible = orbitingBodies.filter(seed => {
     if (!seed.active || seed.isComet || seed.colourProgress < 0.25) return false;
@@ -1383,9 +1337,9 @@ function reportFormationMessages(view) {
   if (clearing && visible.length >= 2) systemReporter.intro("dustClearing");
 }
 
-// Freeze the run after the last planet fades.
+// Freeze the run after the last planet fades
 function finishSimulation() {
-  // Let the last planet fade out before freezing the scene and timer.
+  // Let the last planet fade out before freezing the scene and timer
   if (planetFades.some(planet => elapsedSeconds - planet.startedAt < planetFadeSeconds)) return;
   isFinished = true;
   isPlaying = false;
@@ -1394,11 +1348,11 @@ function finishSimulation() {
   systemReporter.finish();
 }
 
-// p5 calls this to update the run and draw the next frame.
+// p5 calls this to update the run and draw the next frame
 function draw() {
   if (isPlaying) {
     const now = performance.now();
-    // Limit catch-up after a stall instead of making the simulation jump ahead.
+    // Limit catch-up after a stall instead of making the simulation jump ahead
     const frameSeconds = Math.min((now - lastFrameTimeMs) / 1000, 0.25);
     updateSimulation(frameSeconds);
     dustRevealTimeSeconds = Math.min(dustRevealSeconds, dustRevealTimeSeconds + frameSeconds);
@@ -1417,10 +1371,10 @@ function draw() {
   background("#0b0d16");
   if (view.radius <= 0) return;
 
-  // Fade reveals material that's already moving.
+  // Fade reveals material that's already moving
   const dustOpacity = smoothProgress(dustRevealTimeSeconds / dustRevealSeconds);
   const context = drawingContext;
   if (dustOpacity > 0) drawSpaceBodies(context, view, dustOpacity);
-  // Draw the star last, so bodies and their fade animations pass behind it.
+  // Draw the star last, so bodies and their fade animations pass behind it
   drawStar(context, view);
 }

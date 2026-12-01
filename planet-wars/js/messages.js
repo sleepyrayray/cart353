@@ -1,6 +1,6 @@
 // Ray Hernaez
 
-// One-time lines for the start and major milestones.
+// One-time lines for the start and major milestones
 const introMessages = {
   welcome: "Welcome! You're here to observe and watch planets grow from dust. Press Play to start!",
   start: "Dust is circling the Sun. Let’s see what happens.",
@@ -12,7 +12,7 @@ const introMessages = {
   lastPlanet: "Only one planet left. That’s one tough survivor!",
 };
 
-// Lines triggered by events in the simulation.
+// Lines triggered by events in the simulation
 const liveReports = {
   dustMoonMerger: "Nice! Two planets collided, and the one that survived now has a moon.",
   planetMerger: "Those two planets just became one.",
@@ -30,7 +30,7 @@ const liveReports = {
   planetLaserExchange: "Those two planets are firing at each other. Who do you think will win?",
 };
 
-// Tips to show when there is nothing new to report.
+// Tips to show when there is nothing new to report
 const systemTips = [
   "Planets get bigger by picking up dust. Once the dust is gone, that’s their base size.",
   "Those icy-blue trails belong to comets. If one hits a planet, the planet absorbs it.",
@@ -49,14 +49,14 @@ const reportMaxAgeSeconds = 12;
 const tipIdleSeconds = 15;
 const tipRepeatSeconds = 90;
 
-// Queue messages and reveal them one letter at a time.
+// Queue messages and reveal them one letter at a time
 class SystemReporter {
   constructor(visual, announcement) {
     this.visual = visual;
     this.announcement = announcement;
   }
 
-  // Clear the last run's messages and put the welcome back.
+  // Clear the last run's messages and put the welcome back
   reset() {
     this.elapsed = 0;
     this.started = false;
@@ -82,13 +82,13 @@ class SystemReporter {
     this.show("finished", "All the planets are gone. Press Reset to start a new run!");
   }
 
-  hasSeenIntro(key) {
+  hasScheduledIntro(key) {
     return this.seenIntros.has(key);
   }
 
-  // Queue a milestone only once per run.
+  // Queue a milestone only once per run
   intro(key, { priority = false } = {}) {
-    if (this.hasSeenIntro(key)) return;
+    if (this.hasScheduledIntro(key)) return;
     this.seenIntros.add(key);
     const message = { key, text: introMessages[key] };
     if (priority) this.intros.unshift(message);
@@ -101,14 +101,14 @@ class SystemReporter {
       && !this.reports.some(report => report.key === key);
   }
 
-  // Queue an event report and avoid repeating it too soon.
+  // Queue an event report and avoid repeating it too soon
   report(key) {
     if (!this.canReport(key)) return;
     const expiresAt = this.elapsed + reportMaxAgeSeconds;
     this.reports.push({ key, text: liveReports[key], expiresAt });
   }
 
-  // Type the message on screen, then announce the full line.
+  // Type the message on screen, then announce the full line
   show(key, text) {
     clearTimeout(this.revealTimer);
     this.announcement.textContent = "";
@@ -121,7 +121,7 @@ class SystemReporter {
       if (revealed < text.length) {
         this.revealTimer = setTimeout(reveal, messageCharacterDelayMs);
       } else {
-        // Announce once, after typing. Reading time starts with the whole line on screen.
+        // Announce once, after typing. Reading time starts with the whole line on screen
         this.announcement.textContent = text;
         if (key !== "welcome") {
           active.readUntil = this.elapsed + Math.max(messageMinReadSeconds, text.split(/\s+/).length * 0.45);
@@ -131,14 +131,14 @@ class SystemReporter {
     reveal();
   }
 
-  // Advance the queue after the current message has had time to be read.
+  // Give people time to read before showing the next message
   update(elapsed) {
     this.elapsed = elapsed;
-    // Old events expire even while a different message is on screen.
+    // Old events expire even while a different message is on screen
     while (this.reports[0]?.expiresAt <= elapsed) this.reports.shift();
     if (!this.active || elapsed < this.active.readUntil) return;
     if (this.active.key === "meteoroids") this.tipsEnabled = true;
-    // Leave the finished line up until there is something new to say.
+    // Leave the finished line up until there is something new to say
     const intro = this.intros.shift();
     if (intro) {
       this.show(intro.key, intro.text);

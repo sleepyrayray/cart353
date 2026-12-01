@@ -13,7 +13,7 @@ body {
   font-family: "Silkscreen", "Courier New", monospace;
 }
 
-/* The canvas fills the space above the controls. */
+/* The canvas fills the space above the controls */
 body {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -39,7 +39,7 @@ canvas {
   display: block;
 }
 
-/* Bottom console with the message screen and controls. */
+/* Bottom console with the message screen and controls */
 .controls {
   --barPadding: clamp(18px, 3.2dvh, 28px);
   display: grid;
@@ -53,7 +53,7 @@ canvas {
   background: #0d1c35;
 }
 
-/* Keep keyboard focus visible on the buttons. */
+/* Keep keyboard focus visible on the buttons */
 .playback button:focus-visible {
   outline: 2px solid #a8f4ff;
   outline-offset: 3px;
@@ -95,7 +95,7 @@ canvas {
   cursor: default;
 }
 
-/* Show the icon for the action the button will take. */
+/* Show the icon for the action the button will take */
 #playPauseButton[data-playing="true"] .playIcon,
 #playPauseButton[data-playing="false"] .pauseIcon {
   display: none;
@@ -118,7 +118,7 @@ canvas {
   text-transform: uppercase;
 }
 
-/* Centre the text inside the message screen. */
+/* Centre the text inside the message screen */
 .messageScreen {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
@@ -146,7 +146,7 @@ canvas {
   text-align: center;
 }
 
-/* Let screen readers announce the full message without showing it twice. */
+/* Let screen readers announce the full message without showing it twice */
 .visuallyHidden {
   position: absolute;
   width: 1px;
@@ -156,7 +156,7 @@ canvas {
   white-space: nowrap;
 }
 
-/* Stack the messages above the controls on narrow screens. */
+/* Stack the messages above the controls on narrow screens */
 @media (max-width: 520px) {
   .controls {
     grid-template-columns: minmax(0, 1fr);
