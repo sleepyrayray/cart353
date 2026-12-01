@@ -26,19 +26,19 @@ Once a planet gets the size boost, keep it alive for 30 seconds of active playba
 
 Keep the glow for another 30 seconds of active playback to earn laser defense. The planet fires slow shots in its own colour at nearby meteoroids or resident planets. Shots travel at 70 pixels per second on desktop and fade out at the end of a 3-second flight. On mobile, slow them down so they travel at most a third of the play area's shorter side without changing when they fade. Each planet waits 1.5 seconds between shots. Comets aren't targeted, but a stray shot still destroys them. A shot destroys a meteoroid or strips one layer from a resident planet. A planet with no protection is destroyed. If the planet loses just its laser defense, it can earn it back after another 30 seconds with the glow.
 
-Comets start with an exaggerated model mass of 5–30 Earth masses so close encounters can matter. Draw them icy blue, with a 6 px body like a regular meteoroid, at 30% opacity. Give them a matching trail that shrinks and fades. Their speeds vary, and their starting paths favour the inner system, giving them more chances to cross resident orbits. A resident planet absorbs a comet on contact, even when the comet looks bigger. When two comets touch, the more massive one absorbs the other and frees one visitor slot.
+The Sun and planets pull on comets and meteoroids, but neither visitor pulls back. Give comets an exaggerated mass of 5–30 Earth masses for mergers only. Draw them icy blue, with a 6 px body like a regular meteoroid, at 30% opacity. Give them a matching trail that shrinks and fades. Their speeds vary, and their starting paths favour the inner system, giving them more chances to cross resident orbits. A resident planet absorbs a comet on contact, even when the comet looks bigger. When two comets touch, the more massive one absorbs the other and frees one visitor slot.
 
 Make mergers look like one planet is eating the other. Between residents, the planet with more layers of protection survives. If both have protection and the same number of layers, give each an even chance. If neither has protection, the bigger one wins. The absorbed body slides into the moving survivor and shrinks away over about a second. The survivor gains physical mass at contact but only gets visibly bigger if the merger unlocked the size boost. Mergers between planets of the same type also combine momentum. Eating a comet keeps the resident's position and velocity at contact. Pause freezes the animation, and Reset clears it.
 
-A merger shouldn't delete the resulting planet just because it gets bigger. If both centres were outside the star, don't let the merger's position adjustment put the survivor inside it. Keep its contact position in that case, while still combining mass and momentum. Actually moving into the star or escaping beyond the browser can still remove it.
+A merger shouldn't delete the resulting planet just because it gets bigger. If both centres were outside the star, don't let the merger's position adjustment put the survivor inside it. Keep its contact position in that case, while still combining mass and momentum. Actually moving into the star can still remove it.
 
 Then just watch what happens. Planets might change orbits, crash, merge, or get sent away. Not every encounter needs to cause a disaster. The point is to see how the system reacts. No black holes or anything too complicated for now.
 
 Call out the last planet standing once per run. Comets don’t count. Once the last planet fades out, freeze the timer and scene, disable Play, and leave a message asking for Reset.
 
-Keep the welcome focused on watching planets grow from dust, then ask for Play. Report the first few planets once three colourful ones are visible and call out their colours at 0:30. Queue the leftover-dust line at 1:00 or later, once two colourful planets are visible, before 1:30. Queue the comet line at 1:30 when arrivals start. Wait for at least two meteoroids on screen before announcing them.
+Keep the welcome focused on watching planets grow from dust, then ask for Play. Report the first few planets once three colourful ones are visible. Call out their colours at 0:30 or later, once at least two are visible while there’s still dust. Queue the leftover-dust line at 1:00 or later, once two colourful planets are visible, before 1:30. Queue the comet line at 1:30 when arrivals start. Wait for at least two meteoroids on screen before announcing them.
 
-Keep the live reports tied to what happens. During formation, report a merger and the new moon together if the survivor gains one. Later, call out planets trading shots, a hit that knocks out a planet's laser tech, or a shot that takes out a resident planet. Leave out the swallowed-comet report because it happens so often. A planet that just loses protection isn't a takedown. The same live report can repeat after 30 seconds if the event happens again.
+Keep the live reports tied to what happens. During formation, report a merger and the new moon together if the survivor gains one. Later, call out planets trading shots, a hit that knocks out a planet's laser tech, or a shot that takes out a resident planet. Leave out the swallowed-comet report because it happens so often. A planet that just loses protection isn't a takedown. Drop live reports that have been waiting for 12 seconds. The same report can repeat after 30 seconds if the event happens again.
 
 Keep the lines short, conversational, and centred. Type them in letter by letter, one at a time. Give each full message at least eight seconds to read, and leave it up until the next one starts typing. Pause keeps the current line on screen. After the meteoroid intro, show a random tip after 15 seconds without a new message. Show all eight before repeating any, and wait at least 90 seconds before showing the same tip again.
 
@@ -46,7 +46,7 @@ Keep the lines short, conversational, and centred. Type them in letter by letter
 
 1. Research as needed. The research notes are saved outside the repo. Refer back to them when adding something new, especially the incoming objects and what they can do.
 
-2. Keep the screen simple. Centre the Sun above the bottom controls bar. Keep the message screen on the left and Play/Pause, Reset, and the timer close to it on the right. On narrow windows, stack the message screen above the buttons and timer. Reset goes back to 0:00, shows the welcome message, and waits for Play. Cap the screen at 580 px and centre the whole group on wide windows. Use flat navy colours and Silkscreen for the retro look. Stick to normal playback speed.
+2. Keep the screen simple. Centre the Sun above the bottom controls bar. Keep the message screen on the left and Play/Pause, Reset, and the timer close to it on the right. On narrow windows, stack the message screen above the buttons and timer. Reset goes back to 0:00, shows the welcome message, and waits for Play. Cap the screen at 580 px and centre the whole group on wide windows. Use flat navy colours and Silkscreen for the retro look. Block the right-click menu across the page. Stick to normal playback speed.
 
 3. Make formation easier to follow. Growing seeds, shared dust, gravity, and mergers are working. Keep adjusting the pacing and visuals without making it laggy.
 
@@ -54,6 +54,6 @@ Keep the lines short, conversational, and centred. Type them in letter by letter
 
 5. Try the encounters. Check that the glow and laser defense each take 30 seconds to earn, that meteoroids strip layers in reverse, and that lasers can hit comets without targeting them.
 
-6. Add more if there's time. More object choices, better visuals, and smoother controls. Pan/zoom and more detailed planet types can wait until the main experience feels good.
+6. Polish the visuals and controls where needed.
 
 7. Get it ready to present. Check the GitHub Pages version, organize the sources, and prepare the final presentation. Leave the README alone until I'm ready to update it.

@@ -1,3 +1,4 @@
+<!-- Ray Hernaez -->
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -8,40 +9,43 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&amp;display=swap">
     <link rel="stylesheet" href="css/style.css">
+    <!-- Load p5, then the physics, messages, and simulation. -->
     <script src="js/libraries/p5.min.js" defer></script>
-    <!-- p5.sound.min.js is kept in js/libraries for when sound is added. -->
     <script src="js/physics.js" defer></script>
     <script src="js/messages.js" defer></script>
     <script src="js/script.js" defer></script>
   </head>
   <body>
-    <main id="space" aria-label="Planet Wars simulation"></main>
+    <!-- p5 places the simulation canvas here. -->
+    <main id="playArea" aria-label="Planet Wars simulation"></main>
     <section class="controls" aria-label="Simulation console">
-      <section class="message-screen" aria-label="System messages">
-        <div id="system-messages">
-          <span id="system-message-text" aria-hidden="true"></span>
-          <span id="system-message-announcement" class="visually-hidden" role="status" aria-atomic="true"></span>
+      <!-- Visible message and its screen-reader version. -->
+      <section class="messageScreen" aria-label="System messages">
+        <div id="systemMessages">
+          <span id="systemMessageText" aria-hidden="true"></span>
+          <span id="systemMessageAnnouncement" class="visuallyHidden" role="status" aria-atomic="true"></span>
         </div>
       </section>
+      <!-- Play/Pause, Reset, and the timer. -->
       <div class="playback" role="group" aria-label="Playback controls">
-        <button id="play-pause" type="button" data-playing="false" aria-label="Play">
-          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <button id="playPauseButton" type="button" data-playing="false" aria-label="Play">
+          <svg class="playIcon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
             <path d="M8 5v14l11-7z"/>
           </svg>
-          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <svg class="pauseIcon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
             <rect x="7" y="5" width="3.5" height="14" rx="1"/>
             <rect x="13.5" y="5" width="3.5" height="14" rx="1"/>
           </svg>
         </button>
-        <button id="reset" type="button" aria-label="Reset">
+        <button id="resetButton" type="button" aria-label="Reset">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 11a8 8 0 1 0-.8 5.5M20 5v6h-6"/>
           </svg>
         </button>
-        <p class="elapsed-time">
-          <span class="timer-label">Time</span>
-          <span id="elapsed-time" role="timer" aria-live="off">0:00</span>
+        <p class="elapsedTime">
+          <span class="timerLabel">Time</span>
+          <span id="elapsedTime" role="timer" aria-live="off">0:00</span>
         </p>
       </div>
     </section>
